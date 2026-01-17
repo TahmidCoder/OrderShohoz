@@ -63,8 +63,16 @@ export async function PUT(req) {
     if (plan) {
       updateData.plan = plan;
       if (plan === 'pro') {
-        const expiresAt = new Date();
-        expiresAt.setDate(expiresAt.getDate() + SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS);
+        // Get existing user to check current expiration
+        const currentUser = await User.findById(userId);
+        let baseDate = new Date();
+        
+        // If user is already pro and plan hasn't expired, extend from the expiration date
+        if (currentUser.plan === 'pro' && currentUser.planExpiresAt && new Date(currentUser.planExpiresAt) > new Date()) {
+          baseDate = new Date(currentUser.planExpiresAt);
+        }
+
+        const expiresAt = new Date(baseDate.getTime() + SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS * 60 * 1000);
         updateData.planExpiresAt = expiresAt;
       } else {
         updateData.planExpiresAt = null;

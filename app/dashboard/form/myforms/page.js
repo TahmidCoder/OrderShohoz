@@ -29,7 +29,7 @@ export default function MyFormsPage() {
   };
 
   const deleteForm = async (id) => {
-    if (!confirm('Are you sure you want to delete this form?')) return;
+    if (!confirm('If you delete this form, all its orders and data will be permanently deleted.')) return;
 
     try {
       const res = await fetch(`/api/forms/${id}`, {

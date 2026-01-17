@@ -13,6 +13,34 @@ export default function DashboardHeader({ setIsMobileOpen }) {
   const [notifications, setNotifications] = useState([]);
   const [unreadCount, setUnreadCount] = useState(0);
   const [notificationsOpen, setNotificationsOpen] = useState(false);
+  const [userData, setUserData] = useState(null);
+  const [isMounted, setIsMounted] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    // Import here to ensure client-side only
+    const { getUserData } = require('@/lib/userStorage');
+    const localData = getUserData();
+    if (localData) {
+      setUserData(localData);
+    }
+
+    // Listen for storage changes in the same tab
+    const handleStorageChange = () => {
+      setUserData(getUserData());
+    };
+    window.addEventListener('storage', handleStorageChange);
+    
+    // We can also poll or use a custom event if we want more real-time
+    const interval = setInterval(() => {
+      setUserData(getUserData());
+    }, 2000);
+
+    return () => {
+      window.removeEventListener('storage', handleStorageChange);
+      clearInterval(interval);
+    };
+  }, []);
 
   const fetchNotifications = async () => {
     try {
@@ -44,6 +72,14 @@ export default function DashboardHeader({ setIsMobileOpen }) {
     return () => clearInterval(interval);
   }, []);
 
+  const prevNotificationsOpen = useRef(notificationsOpen);
+  useEffect(() => {
+    if (prevNotificationsOpen.current === true && notificationsOpen === false) {
+      deleteNotifications();
+    }
+    prevNotificationsOpen.current = notificationsOpen;
+  }, [notificationsOpen]);
+
   useEffect(() => {
     const handleClickOutside = (event) => {
       if (dropdownRef.current && !dropdownRef.current.contains(event.target)) {
@@ -59,11 +95,16 @@ export default function DashboardHeader({ setIsMobileOpen }) {
   }, []);
 
   const handleSignOut = async () => {
+    const { clearUserData } = require('@/lib/userStorage');
+    clearUserData();
     await signOut({ callbackUrl: "/login" });
   };
 
-  const firstLetter = session?.user?.name?.charAt(0).toUpperCase() || "U";
-  const isPro = session?.user?.plan === "pro";
+  const displayName = userData?.name || session?.user?.name || 'User';
+  const displayPlan = userData?.plan || session?.user?.plan || 'free';
+  const displayEmail = userData?.email || session?.user?.email;
+  const firstLetter = displayName.charAt(0).toUpperCase() || "U";
+  const isPro = displayPlan === "pro";
 
   return (
     <header className="h-20 bg-white border-b border-slate-200 flex items-center justify-between px-6 sticky top-0 z-30">
@@ -82,8 +123,8 @@ export default function DashboardHeader({ setIsMobileOpen }) {
 
       {/* Right Side */}
       <div className="flex items-center gap-4">
-        {/* Upgrade Button (show only for free users) */}
-        {!isPro && (
+        {/* Upgrade Button (show only for free users AFTER mount) */}
+        {isMounted && !isPro && (
           <a
             href="/dashboard/upgrade"
             className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-semibold rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all shadow-lg shadow-emerald-500/30"
@@ -98,7 +139,10 @@ export default function DashboardHeader({ setIsMobileOpen }) {
           <button 
             onClick={() => {
               setNotificationsOpen(!notificationsOpen);
-              if (!notificationsOpen) deleteNotifications();
+              if (unreadCount > 0) {
+                 // Mark as "seen" locally or just leave it. 
+                 // The user wants them deleted ONLY when menu is closed.
+              }
             }}
             className="relative p-2 hover:bg-slate-100 rounded-lg transition-colors"
           >
@@ -154,24 +198,36 @@ export default function DashboardHeader({ setIsMobileOpen }) {
         <div className="relative" ref={dropdownRef}>
           <button
             onClick={() => setDropdownOpen(!dropdownOpen)}
-            className="flex items-center gap-3 hover:bg-slate-100 rounded-xl p-2 transition-colors"
+            className="flex items-center gap-3 hover:bg-slate-100 rounded-xl p-2 transition-colors min-w-[120px]"
           >
-            <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg">
-              {firstLetter}
-            </div>
-            <div className="hidden md:block text-left">
-              <div className="text-sm font-semibold text-slate-900">{session?.user?.name}</div>
-              <div className="text-xs text-slate-500 flex items-center gap-1">
-                {isPro ? (
-                  <>
-                    <Crown className="w-3 h-3 text-yellow-500" />
-                    Pro Plan
-                  </>
-                ) : (
-                  "Free Plan"
-                )}
-              </div>
-            </div>
+            {!isMounted ? (
+                <div className="flex items-center gap-3 animate-pulse">
+                    <div className="w-10 h-10 rounded-full bg-slate-100 shadow-sm"></div>
+                    <div className="hidden md:block space-y-2">
+                        <div className="h-3 bg-slate-100 rounded w-20"></div>
+                        <div className="h-2 bg-slate-100 rounded w-12"></div>
+                    </div>
+                </div>
+            ) : (
+                <>
+                    <div className="w-10 h-10 rounded-full bg-gradient-to-br from-blue-600 to-indigo-600 flex items-center justify-center text-white font-bold shadow-lg">
+                      {firstLetter}
+                    </div>
+                    <div className="hidden md:block text-left">
+                      <div className="text-sm font-semibold text-slate-900">{displayName}</div>
+                      <div className="text-xs text-slate-500 flex items-center gap-1">
+                        {isPro ? (
+                          <>
+                            <Crown className="w-3 h-3 text-yellow-500" />
+                            Pro Plan
+                          </>
+                        ) : (
+                          "Free Plan"
+                        )}
+                      </div>
+                    </div>
+                </>
+            )}
           </button>
 
           {/* Dropdown Menu */}
@@ -184,8 +240,8 @@ export default function DashboardHeader({ setIsMobileOpen }) {
                 className="absolute right-0 mt-2 w-56 bg-white rounded-xl shadow-2xl border border-slate-200 overflow-hidden"
               >
                 <div className="p-4 border-b border-slate-100">
-                  <div className="font-semibold text-slate-900">{session?.user?.name}</div>
-                  <div className="text-xs text-slate-500">{session?.user?.email}</div>
+                  <div className="font-semibold text-slate-900">{displayName}</div>
+                  <div className="text-xs text-slate-500">{displayEmail}</div>
                 </div>
                 <div className="p-2">
                   <a

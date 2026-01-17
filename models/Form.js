@@ -32,7 +32,7 @@ const FormSchema = new mongoose.Schema({
   fields: [{
     type: {
       type: String,
-      enum: ['text', 'textarea', 'number', 'email', 'name', 'phone', 'address', 'title', 'dropdown', 'checkbox'],
+      enum: ['text', 'textarea', 'number', 'email', 'name', 'phone', 'address', 'title', 'dropdown', 'checkbox', 'quantity'],
       required: true
     },
     label: {
@@ -53,6 +53,10 @@ const FormSchema = new mongoose.Schema({
     order: {
       type: Number,
       required: true
+    },
+    includeInInvoice: {
+      type: Boolean,
+      default: true
     }
   }],
   deliveryCharges: {
@@ -72,15 +76,18 @@ const FormSchema = new mongoose.Schema({
     paymentMethods: {
       bkash: {
         enabled: { type: Boolean, default: false },
-        number: String
+        number: String,
+        description: String
       },
       nogod: {
         enabled: { type: Boolean, default: false },
-        number: String
+        number: String,
+        description: String
       },
       rocket: {
         enabled: { type: Boolean, default: false },
-        number: String
+        number: String,
+        description: String
       },
       cod: {
         enabled: { type: Boolean, default: true }
@@ -93,15 +100,34 @@ const FormSchema = new mongoose.Schema({
     invoice: {
       enabled: { type: Boolean, default: false }
     },
+    initialStock: {
+      type: Number,
+      default: null
+    },
     stockLimit: {
       type: Number,
       default: null
     },
     flashSale: {
-      enabled: { type: Boolean, default: false },
-      endDate: Date
+      type: Object,
+      default: { enabled: false, endDate: null }
     },
-    customMessage: String
+    customMessage: String,
+    singleOrderMode: {
+      enabled: { type: Boolean, default: false }
+    }
+  },
+  views: {
+    type: Number,
+    default: 0
+  },
+  uniqueViews: {
+    type: Number,
+    default: 0
+  },
+  clicks: {
+    type: Number,
+    default: 0
   }
 }, {
   timestamps: true

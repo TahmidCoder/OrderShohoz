@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { getUserData } from "@/lib/userStorage";
 import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -41,7 +42,8 @@ import {
   X,
   Truck,
   Upload,
-  Loader
+  Loader,
+  Package
 } from "lucide-react";
 
 const FIELD_TYPES = [
@@ -168,6 +170,8 @@ export default function EditFormPage() {
   const [initialLoading, setInitialLoading] = useState(true);
   const [activeId, setActiveId] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isPro, setIsPro] = useState(false);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -200,10 +204,13 @@ export default function EditFormPage() {
   );
 
   useEffect(() => {
+    setIsMounted(true);
     if (formId) {
       fetchForm();
     }
-  }, [formId]);
+    const data = getUserData();
+    setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+  }, [formId, session]);
 
   const fetchForm = async () => {
     try {
@@ -394,7 +401,8 @@ export default function EditFormPage() {
     }
   };
 
-  const isPro = session?.user?.plan === 'pro';
+  // Move displayName calculation up
+  const displayName = isMounted ? (getUserData()?.name || session?.user?.name || 'User') : 'User';
 
   if (initialLoading) {
       return (
@@ -468,7 +476,9 @@ export default function EditFormPage() {
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
              <div className="flex items-center justify-between mb-4">
                <h3 className="font-bold text-slate-900">Product Images</h3>
-               <span className="text-xs font-medium text-slate-500">{formData.images.length} / {isPro ? 10 : 1}</span>
+               <span className="text-xs font-medium text-slate-500">
+                 {formData.images.length} / {!isMounted ? '...' : (isPro ? 10 : 1)}
+               </span>
              </div>
              
              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -484,7 +494,8 @@ export default function EditFormPage() {
                   </div>
                 ))}
                 
-                {formData.images.length < (isPro ? 10 : 1) && (
+                 {/* Upload Button */}
+                 {formData.images.length < (!isMounted ? 1 : (isPro ? 10 : 1)) && (
                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500">
                       {uploading ? <Loader className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6 mb-1" />}
                       <span className="text-xs font-bold">Upload</span>
@@ -571,6 +582,31 @@ export default function EditFormPage() {
             </p>
           </div>
 
+          {/* Stock Management */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+             <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+               <Package className="w-5 h-5 text-slate-600" /> Stock Management
+             </h3>
+             <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Current Stock Level</label>
+                  <div className="relative mt-1">
+                    <input 
+                      type="number"
+                      placeholder="Unlimited"
+                      value={formData.settings.stockLimit === null ? '' : formData.settings.stockLimit}
+                      onChange={(e) => setFormData({
+                         ...formData, 
+                         settings: { ...formData.settings, stockLimit: e.target.value === '' ? null : Number(e.target.value) }
+                      })}
+                      className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-bold"
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-2">Decreases automatically with each order.</p>
+                </div>
+             </div>
+          </div>
+
           {/* Delivery Charges */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -636,22 +672,39 @@ export default function EditFormPage() {
                            <span className="capitalize font-medium text-sm">{pm}</span>
                         </label>
                         {formData.settings.paymentMethods[pm]?.enabled && (
-                          <input 
-                            type="text" 
-                            placeholder={`${pm} Number`}
-                            value={formData.settings.paymentMethods[pm].number}
-                            onChange={(e) => setFormData({
-                               ...formData, 
-                               settings: {
-                                 ...formData.settings, 
-                                 paymentMethods: {
-                                   ...formData.settings.paymentMethods,
-                                   [pm]: { ...formData.settings.paymentMethods[pm], number: e.target.value }
+                          <div className="space-y-2 mt-2">
+                            <input 
+                              type="text" 
+                              placeholder={`${pm} Number`}
+                              value={formData.settings.paymentMethods[pm].number}
+                              onChange={(e) => setFormData({
+                                 ...formData, 
+                                 settings: {
+                                   ...formData.settings, 
+                                   paymentMethods: {
+                                     ...formData.settings.paymentMethods,
+                                     [pm]: { ...formData.settings.paymentMethods[pm], number: e.target.value }
+                                   }
                                  }
-                               }
-                             })}
-                            className="w-full px-2 py-1 text-sm border border-slate-200 rounded bg-white"
-                          />
+                               })}
+                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white"
+                            />
+                            <textarea
+                              placeholder={`${pm} Payment Instructions (e.g. Send Money to this number)`}
+                              value={formData.settings.paymentMethods[pm].description || ''}
+                              onChange={(e) => setFormData({
+                                 ...formData, 
+                                 settings: {
+                                   ...formData.settings, 
+                                   paymentMethods: {
+                                     ...formData.settings.paymentMethods,
+                                     [pm]: { ...formData.settings.paymentMethods[pm], description: e.target.value }
+                                   }
+                                 }
+                               })}
+                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white min-h-[60px]"
+                            />
+                          </div>
                         )}
                       </div>
                     ))}
@@ -678,30 +731,17 @@ export default function EditFormPage() {
 
                 {/* Features */}
                 <div className="space-y-3">
-                   <label className="flex items-center justify-between cursor-pointer">
-                      <span className="text-sm font-medium text-slate-700">Stock Limit</span>
-                      <input 
-                        type="number" 
-                        placeholder="Unlimited"
-                        value={formData.settings.stockLimit || ''}
-                        onChange={(e) => setFormData({
-                           ...formData, 
-                           settings: { ...formData.settings, stockLimit: e.target.value ? Number(e.target.value) : null }
-                        })}
-                        className="w-20 px-2 py-1 text-sm border border-slate-200 rounded text-right"
-                      />
-                   </label>
                    
-                   <label className="flex items-center justify-between cursor-pointer">
-                      <span className="text-sm font-medium text-slate-700">Generate Invoice</span>
-                      <div className="relative inline-flex items-center cursor-pointer">
+                   <label className="flex items-center justify-between cursor-not-allowed opacity-60">
+                      <div className="flex flex-col">
+                        <span className="text-sm font-medium text-slate-700">Generate Invoice</span>
+                        <span className="text-[10px] text-slate-500 font-bold">Can only be set during creation</span>
+                      </div>
+                      <div className="relative inline-flex items-center">
                         <input 
                           type="checkbox" 
                           checked={formData.settings.invoice?.enabled}
-                          onChange={(e) => setFormData({
-                             ...formData, 
-                             settings: { ...formData.settings, invoice: { enabled: e.target.checked } }
-                          })}
+                          disabled={true}
                           className="sr-only peer" 
                         />
                         <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>

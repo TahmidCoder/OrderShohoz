@@ -34,10 +34,10 @@ export default function SubscriptionAlert() {
           </div>
           <div>
             <p className="text-sm font-bold text-red-900">
-              Subscription Alert: <span className="underline">{daysRemaining} {daysRemaining === 1 ? 'day' : 'days'} remaining</span>
+              Subscription Alert: <span className="underline">{daysRemaining} {daysRemaining === 1 ? 'minute' : 'minutes'} remaining</span>
             </p>
             <p className="text-[10px] font-medium text-red-700">
-              Upgrade your plan now to avoid all of your forms being disabled.
+              Extend your plan now to avoid interruption of service.
             </p>
           </div>
         </div>

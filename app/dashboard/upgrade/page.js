@@ -1,9 +1,10 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
-import { Crown, Check, Zap, Shield, BarChart2, Palette, ArrowRight, ArrowLeft, Phone, CreditCard, ClipboardCheck, Sparkles } from "lucide-react";
+import { Crown, Check, Zap, Shield, BarChart2, Palette, ArrowRight, ArrowLeft, Phone, CreditCard, ClipboardCheck, Sparkles, Clock, Loader } from "lucide-react";
+import { SUBSCRIPTION_CONFIG } from "@/lib/subscriptionConfig";
 import { toast } from "sonner";
 
 export default function UpgradePage() {
@@ -14,12 +15,29 @@ export default function UpgradePage() {
     trxId: '',
     refCode: Math.random().toString(36).substring(7).toUpperCase()
   });
-  const [loading, setLoading] = useState(false);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
   const [submitted, setSubmitted] = useState(false);
+  const [subStatus, setSubStatus] = useState(null);
+
+  useEffect(() => {
+    const fetchStatus = async () => {
+      try {
+        const res = await fetch('/api/user/subscription');
+        const data = await res.json();
+        setSubStatus(data);
+      } catch (error) {
+        console.error('Failed to fetch sub status');
+      } finally {
+        setLoading(false);
+      }
+    };
+    fetchStatus();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setLoading(true);
+    setSubmitting(true);
 
     try {
       const res = await fetch('/api/user/upgrade', {
@@ -36,7 +54,7 @@ export default function UpgradePage() {
     } catch (error) {
       toast.error('Error submitting request');
     } finally {
-      setLoading(false);
+      setSubmitting(false);
     }
   };
 
@@ -45,7 +63,18 @@ export default function UpgradePage() {
     toast.success('Reference code copied!');
   };
 
-  if (session?.user?.plan === 'pro') {
+  if (loading) {
+    return (
+        <div className="max-w-4xl mx-auto py-20 text-center">
+            <Loader className="w-10 h-10 animate-spin mx-auto text-blue-600 mb-4" />
+            <p className="text-slate-500 font-bold">Checking your status...</p>
+        </div>
+    );
+  }
+
+  const isAlertPeriod = subStatus?.plan === 'pro' && subStatus?.daysRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS;
+
+  if (subStatus?.plan === 'pro' && !isAlertPeriod) {
     return (
       <div className="max-w-4xl mx-auto">
         <div className="bg-gradient-to-br from-indigo-900 via-blue-900 to-slate-900 rounded-[3rem] p-16 text-white text-center shadow-2xl relative overflow-hidden">
@@ -55,9 +84,12 @@ export default function UpgradePage() {
           <div className="w-24 h-24 bg-gradient-to-br from-yellow-400 to-orange-500 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-2xl shadow-orange-500/30">
             <Crown className="w-12 h-12 text-white" />
           </div>
-          <h1 className="text-5xl font-black mb-4 tracking-tight">You're a Pro Member!</h1>
+          <h1 className="text-5xl font-black mb-4 tracking-tight">You're already upgraded!</h1>
           <p className="text-blue-100 text-xl font-medium max-w-lg mx-auto leading-relaxed">
-            Your empire is growing with unlimited forms, orders, and premium branding features.
+            Your Pro plan is active. You have <span className="text-yellow-400 font-black">{subStatus.daysRemaining} minutes</span> remaining in your current cycle.
+          </p>
+          <p className="text-blue-200/60 mt-4 text-sm font-bold uppercase tracking-widest">
+            Renewal will be available in {subStatus.daysRemaining - SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS} minutes
           </p>
           <div className="mt-10 flex gap-4 justify-center">
              <div className="px-6 py-3 bg-white/10 rounded-2xl border border-white/10 text-sm font-bold uppercase tracking-widest">Unlimited Everything</div>
@@ -97,8 +129,14 @@ export default function UpgradePage() {
   return (
     <div className="max-w-6xl mx-auto pb-20">
       <div className="text-center mb-16">
-        <h1 className="text-5xl font-black text-slate-900 mb-4 tracking-tight">Level Up to <span className="text-blue-600">Pro</span></h1>
-        <p className="text-xl text-slate-500 font-medium">Join 500+ merchants scaling their business with OrderSohoj</p>
+        <h1 className="text-5xl font-black text-slate-900 mb-4 tracking-tight">
+            {isAlertPeriod ? 'Extend Your' : 'Level Up to'} <span className="text-blue-600">Pro</span>
+        </h1>
+        <p className="text-xl text-slate-500 font-medium">
+            {isAlertPeriod 
+              ? `Your current plan expires in ${subStatus.daysRemaining} minutes. Extend now to keep your benefits!` 
+              : 'Join 500+ merchants scaling their business with OrderSohoj'}
+        </p>
       </div>
 
       <div className="grid lg:grid-cols-2 gap-12 items-start">
@@ -240,12 +278,12 @@ export default function UpgradePage() {
                          />
                       </div>
                       
-                      <button 
+                       <button 
                         type="submit"
-                        disabled={loading || !paymentData.trxId}
+                        disabled={submitting || !paymentData.trxId}
                         className="w-full py-5 bg-blue-600 text-white font-black text-lg rounded-[1.5rem] shadow-xl shadow-blue-500/20 hover:scale-[1.02] active:scale-95 transition-all disabled:opacity-50"
                       >
-                         {loading ? "Verifying..." : "Confirm Upgrade"}
+                         {submitting ? "Verifying..." : isAlertPeriod ? "Extend Pro Plan" : "Confirm Upgrade"}
                       </button>
 
                       <button type="button" onClick={() => setStep(2)} className="w-full text-slate-400 font-bold text-sm hover:text-slate-600 transition-colors py-2">

@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 
@@ -37,7 +37,7 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { formId, customerData, paymentMethod, deliveryCharge } = body;
+    const { formId, customerData, paymentMethod, paymentDetails, deliveryCharge } = body;
 
     if (!formId || !customerData || !paymentMethod) {
       return NextResponse.json(
@@ -83,10 +83,18 @@ export async function POST(req) {
       userId: form.userId,
       customerData,
       paymentMethod,
+      paymentDetails,
       deliveryCharge: deliveryCharge || 0,
       totalAmount: form.price || 0,
       status: 'pending'
     });
+
+    // Decrease stock if limited
+    if (form.settings?.stockLimit !== null && form.settings?.stockLimit !== undefined) {
+      await Form.findByIdAndUpdate(formId, {
+        $inc: { 'settings.stockLimit': -1 }
+      });
+    }
 
     // Create notification for the user
     try {

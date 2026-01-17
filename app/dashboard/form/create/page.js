@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { getUserData } from "@/lib/userStorage";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
@@ -41,7 +42,9 @@ import {
   X,
   Truck,
   Upload,
-  Loader
+  Loader,
+  Package,
+  Calculator
 } from "lucide-react";
 
 const FIELD_TYPES = [
@@ -54,6 +57,7 @@ const FIELD_TYPES = [
   { type: 'address', label: 'Address', icon: MapPin },
   { type: 'dropdown', label: 'Dropdown', icon: List },
   { type: 'checkbox', label: 'Checkbox', icon: CheckSquare },
+  { type: 'quantity', label: 'Quantity', icon: Calculator },
 ];
 
 function SortableField({ field, index, updateField, removeField }) {
@@ -117,6 +121,20 @@ function SortableField({ field, index, updateField, removeField }) {
                   </label>
                 </div>
              </div>
+             <div>
+                <label className="text-xs font-semibold text-slate-500 uppercase">Show on Invoice</label>
+                <div className="mt-2">
+                   <label className="inline-flex items-center cursor-pointer">
+                      <input 
+                        type="checkbox" 
+                        checked={field.includeInInvoice !== false} 
+                        onChange={(e) => updateField(index, { includeInInvoice: e.target.checked })}
+                        className="sr-only peer" 
+                      />
+                      <div className="relative w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
+                  </label>
+                </div>
+             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-400 bg-white px-2 py-1 rounded border border-slate-100 w-fit">
@@ -164,6 +182,14 @@ export default function CreateFormPage() {
   const [loading, setLoading] = useState(false);
   const [activeId, setActiveId] = useState(null);
   const [uploading, setUploading] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isPro, setIsPro] = useState(false);
+
+  useEffect(() => {
+    setIsMounted(true);
+    const data = getUserData();
+    setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+  }, [session]);
 
   const [formData, setFormData] = useState({
     title: '',
@@ -191,7 +217,8 @@ export default function CreateFormPage() {
       invoice: { enabled: false },
       stockLimit: null,
       flashSale: { enabled: false, endDate: null },
-      customMessage: ''
+      customMessage: '',
+      singleOrderMode: { enabled: false }
     }
   });
 
@@ -229,8 +256,9 @@ export default function CreateFormPage() {
       type: fieldType.type,
       label: fieldType.label,
       required: true,
-      options: [],
+      options: fieldType.type === 'quantity' ? ['1', '2', '3', '4', '5'] : [],
       pendingOption: '',
+      includeInInvoice: true,
       order: formData.fields.length
     };
     setFormData({ ...formData, fields: [...formData.fields, newField] });
@@ -314,6 +342,21 @@ export default function CreateFormPage() {
       return;
     }
 
+    // Check plan limits
+    if (!isPro) {
+      try {
+        const res = await fetch('/api/forms');
+        const data = await res.json();
+        if (data.forms && data.forms.length >= 1) {
+          toast.error('Free plan is limited to 1 form. Please upgrade to Pro for more.');
+          router.push('/dashboard/upgrade');
+          return;
+        }
+      } catch (error) {
+        console.error('Plan check failed');
+      }
+    }
+
     setLoading(true);
     // Sanitize fields: flush pending options and assign order
     const orderedFields = formData.fields.map((f, i) => {
@@ -344,7 +387,8 @@ export default function CreateFormPage() {
     }
   };
 
-  const isPro = session?.user?.plan === 'pro';
+  // Move displayName calculation up
+  const displayName = isMounted ? (getUserData()?.name || session?.user?.name || 'User') : 'User';
 
   return (
     <div className="max-w-7xl mx-auto pb-20">
@@ -410,7 +454,9 @@ export default function CreateFormPage() {
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
              <div className="flex items-center justify-between mb-4">
                <h3 className="font-bold text-slate-900">Product Images</h3>
-               <span className="text-xs font-medium text-slate-500">{formData.images.length} / {isPro ? 10 : 1}</span>
+               <span className="text-xs font-medium text-slate-500">
+                 {formData.images.length} / {!isMounted ? '...' : (isPro ? 10 : 1)}
+               </span>
              </div>
              
              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
@@ -426,7 +472,8 @@ export default function CreateFormPage() {
                   </div>
                 ))}
                 
-                {formData.images.length < (isPro ? 10 : 1) && (
+                 {/* Upload Button */}
+                 {formData.images.length < (!isMounted ? 1 : (isPro ? 10 : 1)) && (
                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500">
                       {uploading ? <Loader className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6 mb-1" />}
                       <span className="text-xs font-bold">Upload</span>
@@ -513,6 +560,31 @@ export default function CreateFormPage() {
             </p>
           </div>
 
+          {/* Stock Management */}
+          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+             <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+               <Package className="w-5 h-5 text-slate-600" /> Stock Management
+             </h3>
+             <div className="space-y-4">
+                <div>
+                  <label className="text-xs font-semibold text-slate-500 uppercase">Current Stock Level</label>
+                  <div className="relative mt-1">
+                    <input 
+                      type="number"
+                      placeholder="Unlimited"
+                      value={formData.settings.stockLimit === null ? '' : formData.settings.stockLimit}
+                      onChange={(e) => setFormData({
+                         ...formData, 
+                         settings: { ...formData.settings, stockLimit: e.target.value === '' ? null : Number(e.target.value) }
+                      })}
+                      className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-bold"
+                    />
+                  </div>
+                  <p className="text-[10px] text-slate-400 mt-2">Decreases automatically with each order.</p>
+                </div>
+             </div>
+          </div>
+
           {/* Delivery Charges */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -578,22 +650,39 @@ export default function CreateFormPage() {
                            <span className="capitalize font-medium text-sm">{pm}</span>
                         </label>
                         {formData.settings.paymentMethods[pm].enabled && (
-                          <input 
-                            type="text" 
-                            placeholder={`${pm} Number`}
-                            value={formData.settings.paymentMethods[pm].number}
-                            onChange={(e) => setFormData({
-                               ...formData, 
-                               settings: {
-                                 ...formData.settings, 
-                                 paymentMethods: {
-                                   ...formData.settings.paymentMethods,
-                                   [pm]: { ...formData.settings.paymentMethods[pm], number: e.target.value }
+                          <div className="space-y-2 mt-2">
+                            <input 
+                              type="text" 
+                              placeholder={`${pm} Number`}
+                              value={formData.settings.paymentMethods[pm].number}
+                              onChange={(e) => setFormData({
+                                 ...formData, 
+                                 settings: {
+                                   ...formData.settings, 
+                                   paymentMethods: {
+                                     ...formData.settings.paymentMethods,
+                                     [pm]: { ...formData.settings.paymentMethods[pm], number: e.target.value }
+                                   }
                                  }
-                               }
-                             })}
-                            className="w-full px-2 py-1 text-sm border border-slate-200 rounded bg-white"
-                          />
+                               })}
+                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white"
+                            />
+                            <textarea
+                              placeholder={`${pm} Payment Instructions (e.g. Send Money to this number)`}
+                              value={formData.settings.paymentMethods[pm].description || ''}
+                              onChange={(e) => setFormData({
+                                 ...formData, 
+                                 settings: {
+                                   ...formData.settings, 
+                                   paymentMethods: {
+                                     ...formData.settings.paymentMethods,
+                                     [pm]: { ...formData.settings.paymentMethods[pm], description: e.target.value }
+                                   }
+                                 }
+                               })}
+                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white min-h-[60px]"
+                            />
+                          </div>
                         )}
                       </div>
                     ))}
@@ -620,19 +709,6 @@ export default function CreateFormPage() {
 
                 {/* Features */}
                 <div className="space-y-3">
-                   <label className="flex items-center justify-between cursor-pointer">
-                      <span className="text-sm font-medium text-slate-700">Stock Limit</span>
-                      <input 
-                        type="number" 
-                        placeholder="Unlimited"
-                        value={formData.settings.stockLimit || ''}
-                        onChange={(e) => setFormData({
-                           ...formData, 
-                           settings: { ...formData.settings, stockLimit: e.target.value ? Number(e.target.value) : null }
-                        })}
-                        className="w-20 px-2 py-1 text-sm border border-slate-200 rounded text-right"
-                      />
-                   </label>
                    
                    <label className="flex items-center justify-between cursor-pointer">
                       <span className="text-sm font-medium text-slate-700">Generate Invoice</span>
@@ -648,6 +724,25 @@ export default function CreateFormPage() {
                         />
                         <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-blue-600"></div>
                       </div>
+                   </label>
+
+                   <label className="flex items-center justify-between cursor-pointer">
+                       <div className="flex flex-col">
+                           <span className="text-sm font-medium text-slate-700">Single Order Mode</span>
+                           <span className="text-[10px] text-slate-400">Limit 1 pending order per customer</span>
+                       </div>
+                       <div className="relative inline-flex items-center cursor-pointer">
+                         <input 
+                           type="checkbox" 
+                           checked={formData.settings.singleOrderMode?.enabled} 
+                           onChange={(e) => setFormData({
+                              ...formData, 
+                              settings: { ...formData.settings, singleOrderMode: { enabled: e.target.checked } }
+                           })}
+                           className="sr-only peer" 
+                         />
+                         <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+                       </div>
                    </label>
 
                    <label className="flex items-center justify-between cursor-pointer">

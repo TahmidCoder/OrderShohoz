@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession, signOut } from "next-auth/react";
 import { motion } from "framer-motion";
-import { User, Mail, Lock, Save, LogOut, Palette, Building2, Image as ImageIcon, CheckCircle, Loader } from "lucide-react";
+import { User, Mail, Lock, Save, LogOut, Palette, Building2, Image as ImageIcon, CheckCircle, Loader, Package, Trash2, AlertTriangle } from "lucide-react";
 import { compressImage } from "@/lib/compressImage";
 import { toast } from "sonner";
 
@@ -11,34 +11,55 @@ export default function SettingsPage() {
   const { data: session, update } = useSession();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
+  const [isPro, setIsPro] = useState(false);
   const [updateData, setUpdateData] = useState({
-    name: session?.user?.name || '',
-    shopName: session?.user?.shopName || '',
+    name: '',
+    shopName: '',
     currentPassword: '',
     newPassword: '',
-    confirmPassword: ''
+    confirmPassword: '',
+    lowStockThreshold: 20
   });
 
   const [branding, setBranding] = useState({
-    businessName: session?.user?.branding?.businessName || '',
-    logo: session?.user?.branding?.logo || '',
-    primaryColor: session?.user?.branding?.primaryColor || '#2563eb'
+    businessName: '',
+    logo: '',
+    primaryColor: '#2563eb'
   });
 
   useEffect(() => {
-    if (session?.user?.branding) {
-      setBranding({
-        businessName: session.user.branding.businessName || '',
-        logo: session.user.branding.logo || '',
-        primaryColor: session.user.branding.primaryColor || '#2563eb'
-      });
-    }
-    if (session?.user?.name) {
+    setIsMounted(true);
+    const { getUserData } = require('@/lib/userStorage');
+    const localData = getUserData();
+    setIsPro(localData?.plan === 'pro' || session?.user?.plan === 'pro');
+
+    if (localData) {
       setUpdateData(prev => ({ 
         ...prev, 
-        name: session.user.name,
-        shopName: session.user.shopName || ''
+        name: localData.name || '',
+        shopName: localData.shopName || '',
+        lowStockThreshold: localData.lowStockThreshold || 20
       }));
+      setBranding({
+        businessName: localData.branding?.businessName || '',
+        logo: localData.branding?.logo || '',
+        primaryColor: localData.branding?.primaryColor || '#2563eb'
+      });
+    } else if (session?.user) {
+        setUpdateData(prev => ({ 
+          ...prev, 
+          name: session.user.name || '',
+          shopName: session.user.shopName || '',
+          lowStockThreshold: session.user.lowStockThreshold || 20
+        }));
+        if (session.user.branding) {
+            setBranding({
+              businessName: session.user.branding.businessName || '',
+              logo: session.user.branding.logo || '',
+              primaryColor: session.user.branding.primaryColor || '#2563eb'
+            });
+        }
     }
   }, [session]);
 
@@ -52,13 +73,18 @@ export default function SettingsPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           name: updateData.name,
-          shopName: updateData.shopName
+          shopName: updateData.shopName,
+          lowStockThreshold: updateData.lowStockThreshold
         })
       });
 
       const data = await res.json();
 
       if (res.ok) {
+        const { saveUserData, getUserData } = require('@/lib/userStorage');
+        const currentUserData = getUserData();
+        saveUserData({ ...currentUserData, ...data.user });
+        
         await update({
           ...session,
           user: {
@@ -88,6 +114,10 @@ export default function SettingsPage() {
       });
       const data = await res.json();
       if (res.ok) {
+        const { saveUserData, getUserData } = require('@/lib/userStorage');
+        const currentUserData = getUserData();
+        saveUserData({ ...currentUserData, branding: data.branding });
+
         await update({ 
           ...session, 
           user: { ...session.user, branding: data.branding } 
@@ -140,10 +170,40 @@ export default function SettingsPage() {
   };
 
   const handleLogout = async () => {
+    const { clearUserData } = require('@/lib/userStorage');
+    clearUserData();
     await signOut({ callbackUrl: '/login' });
   };
 
-  const isPro = session?.user?.plan === 'pro';
+  const handleDeleteAccount = async () => {
+    const confirmText = "DELETE MY ACCOUNT";
+    const userInput = prompt(`Are you absolutely sure? This will permanently delete your account, all forms, orders, and stats. This action CANNOT be undone.\n\nType "${confirmText}" to confirm:`);
+    
+    if (userInput !== confirmText) {
+      if (userInput !== null) toast.error("Account deletion cancelled - confirmation text didn't match.");
+      return;
+    }
+
+    setLoading(true);
+    try {
+      const res = await fetch('/api/user/delete-account', {
+        method: 'DELETE'
+      });
+
+      if (res.ok) {
+        toast.success('Account deleted successfully');
+        handleLogout();
+      } else {
+        const data = await res.json();
+        toast.error(data.error || 'Failed to delete account');
+      }
+    } catch (error) {
+      toast.error('Error deleting account');
+    } finally {
+      setLoading(false);
+    }
+  };
+
 
   return (
     <div className="max-w-4xl mx-auto pb-20">
@@ -153,20 +213,19 @@ export default function SettingsPage() {
           <p className="text-slate-500 font-medium">Manage your account and brand identity</p>
         </div>
         <div className={`px-4 py-2 rounded-2xl font-black text-xs uppercase tracking-widest ${
-          isPro ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-slate-100 text-slate-500'
+          (isMounted && isPro) ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/20' : 'bg-slate-100 text-slate-500'
         }`}>
-          {isPro ? '👑 Pro Member' : '📦 Free Version'}
+          {!isMounted ? '...' : (isPro ? '👑 Pro Member' : '📦 Free Version')}
         </div>
       </div>
 
       <div className="grid gap-8">
-        {/* Custom Branding (Pro Only) */}
         <motion.div
            initial={{ opacity: 0, y: 20 }}
            animate={{ opacity: 1, y: 0 }}
-           className={`bg-white rounded-[2.5rem] p-8 md:p-10 border shadow-sm relative overflow-hidden ${isPro ? 'border-slate-100' : 'border-slate-200 opacity-80'}`}
+           className={`bg-white rounded-[2.5rem] p-8 md:p-10 border shadow-sm relative overflow-hidden ${(isMounted && isPro) ? 'border-slate-100' : 'border-slate-200 opacity-80'}`}
         >
-          {!isPro && (
+          {isMounted && !isPro && (
             <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center p-6 text-center">
                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-4">
                   <Palette className="w-8 h-8 text-blue-600" />
@@ -316,7 +375,21 @@ export default function SettingsPage() {
                       placeholder="my-shop-name"
                    />
                 </div>
-                <p className="text-[10px] text-slate-400 mt-2 ml-1 font-medium">Your public URL: ordersohoj.com/<span className="text-blue-600 font-bold">{updateData.shopName || 'shop-name'}</span>/order/...</p>
+                 <p className="text-[10px] text-slate-400 mt-2 ml-1 font-medium">Your public URL: ordersohoj.com/<span className="text-blue-600 font-bold">{updateData.shopName || 'shop-name'}</span>/order/...</p>
+             </div>
+             <div>
+                <label className="text-xs font-black text-slate-900 uppercase tracking-widest ml-1 mb-2 block">Stock Alert Threshold</label>
+                <div className="relative">
+                   <Package className="absolute left-4 top-1/2 -translate-y-1/2 w-5 h-5 text-slate-400" />
+                   <input 
+                      type="number"
+                      value={updateData.lowStockThreshold}
+                      onChange={(e) => setUpdateData({ ...updateData, lowStockThreshold: e.target.value })}
+                      className="w-full pl-12 pr-6 py-4 bg-slate-50 border-2 border-transparent focus:border-blue-600 focus:bg-white rounded-2xl outline-none font-bold text-slate-900 transition-all"
+                      placeholder="Alert when stock <= ?"
+                   />
+                </div>
+                <p className="text-[10px] text-slate-400 mt-2 ml-1 font-medium">Get alerted when any form's stock reaches this value or below.</p>
              </div>
           </div>
         </motion.div>
@@ -331,6 +404,33 @@ export default function SettingsPage() {
               <LogOut className="w-5 h-5" />
               Sign Out
            </button>
+        </div>
+
+        {/* Danger Zone */}
+        <div className="p-8 bg-slate-50 rounded-[2rem] border border-slate-200 mt-4 overflow-hidden relative">
+           <div className="absolute top-0 right-0 p-8 opacity-5">
+              <AlertTriangle className="w-24 h-24" />
+           </div>
+           <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 relative z-10">
+              <div>
+                 <h3 className="font-extrabold text-slate-900 flex items-center gap-2">
+                    <Trash2 className="w-5 h-5 text-red-600" />
+                    Danger Zone
+                 </h3>
+                 <p className="text-slate-500 text-sm font-medium mt-1">Permanently delete your account and all associated data.</p>
+                 <p className="text-red-500 text-[10px] font-bold uppercase tracking-widest mt-2 flex items-center gap-1">
+                    <AlertTriangle className="w-3 h-3" /> Warning: This action is permanent and irreversible
+                 </p>
+              </div>
+              <button 
+                onClick={handleDeleteAccount} 
+                disabled={loading}
+                className="bg-white border-2 border-red-100 text-red-600 hover:bg-red-600 hover:text-white font-black px-8 py-3 rounded-2xl active:scale-95 transition-all flex items-center justify-center gap-2 disabled:opacity-50"
+              >
+                 {loading ? <Loader className="w-5 h-5 animate-spin" /> : <Trash2 className="w-5 h-5" />}
+                 Delete My Account
+              </button>
+           </div>
         </div>
       </div>
     </div>

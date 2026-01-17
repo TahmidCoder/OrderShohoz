@@ -50,6 +50,10 @@ const UserSchema = new mongoose.Schema({
     businessName: String,
     logo: String,
     primaryColor: { type: String, default: '#2563eb' }
+  },
+  lowStockThreshold: {
+    type: Number,
+    default: 20
   }
 }, {
   timestamps: true

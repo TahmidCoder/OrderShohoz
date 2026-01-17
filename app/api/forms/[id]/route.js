@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
 
@@ -45,8 +45,22 @@ export async function PUT(req, { params }) {
 
     await dbConnect();
     
-    const form = await Form.findOneAndUpdate(
-      { _id: id, userId: session.user.id },
+    // Find form first to check initialStock
+    const existingForm = await Form.findOne({ _id: id, userId: session.user.id });
+    if (!existingForm) {
+      return NextResponse.json({ error: 'Form not found' }, { status: 404 });
+    }
+
+    // Set initialStock if not already set and stockLimit is provided
+    if (body.settings && body.settings.stockLimit !== null && (existingForm.settings?.initialStock === null || existingForm.settings?.initialStock === undefined)) {
+        body.settings.initialStock = body.settings.stockLimit;
+    } else if (body.settings && existingForm.settings?.initialStock !== null) {
+        // Preserve existing initialStock if it's already there
+        body.settings.initialStock = existingForm.settings.initialStock;
+    }
+
+    const form = await Form.findByIdAndUpdate(
+      id,
       body,
       { new: true, runValidators: true }
     );
@@ -77,9 +91,12 @@ export async function DELETE(req, { params }) {
 
     await dbConnect();
     
-    // Cascade delete orders
+    // Cascade delete related data
     const Order = (await import('@/models/Order')).default;
+    const FormStat = (await import('@/models/FormStat')).default;
+    
     await Order.deleteMany({ formId: id });
+    await FormStat.deleteMany({ formId: id });
 
     const form = await Form.findOneAndDelete({ 
       _id: id,

@@ -36,6 +36,14 @@ const OrderSchema = new mongoose.Schema({
   totalAmount: {
     type: Number,
     default: 0
+  },
+  paymentDetails: {
+    trxId: String,
+    phoneNumber: String
+  },
+  isEdited: {
+    type: Boolean,
+    default: false
   }
 }, {
   timestamps: true

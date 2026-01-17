@@ -1,7 +1,8 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
+import User from '@/models/User';
 
 
 // GET - Fetch all forms for authenticated user
@@ -45,26 +46,27 @@ export async function POST(req) {
     }
 
     await dbConnect();
+    const user = await User.findById(session.user.id);
 
     // Check plan limits
     const userForms = await Form.countDocuments({ userId: session.user.id });
     
-    if (session.user.plan === 'free' && userForms >= 2) {
+    if (user?.plan === 'free' && userForms >= 1) {
       return NextResponse.json(
-        { error: 'Free plan limited to 2 forms. Upgrade to Pro for unlimited forms.' },
+        { error: 'Free plan limited to 1 form. Upgrade to Pro for unlimited forms.' },
         { status: 403 }
       );
     }
 
     // Check image limits
     if (images && images.length > 0) {
-      if (session.user.plan === 'free' && images.length > 1) {
+      if (user?.plan === 'free' && images.length > 1) {
         return NextResponse.json(
           { error: 'Free plan limited to 1 image. Upgrade to Pro for up to 10 images.' },
           { status: 403 }
         );
       }
-      if (session.user.plan === 'pro' && images.length > 10) {
+      if (user?.plan === 'pro' && images.length > 10) {
         return NextResponse.json(
           { error: 'Maximum 10 images allowed' },
           { status: 400 }
@@ -81,7 +83,10 @@ export async function POST(req) {
       fields,
       deliveryCharges: deliveryCharges || { insideCity: 0, outsideCity: 0 },
       images: images || [],
-      settings: settings || {}
+      settings: {
+        ...settings,
+        initialStock: settings?.stockLimit || null
+      }
     });
 
     return NextResponse.json({ 

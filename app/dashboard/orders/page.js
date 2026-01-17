@@ -18,7 +18,8 @@ import {
   User,
   Phone,
   MapPin,
-  CreditCard
+  CreditCard,
+  ChevronRight
 } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
@@ -57,6 +58,8 @@ export default function OrdersPage() {
   const [selectedOrders, setSelectedOrders] = useState([]);
   const [showBulkActions, setShowBulkActions] = useState(false);
   const [selectedOrderForModal, setSelectedOrderForModal] = useState(null);
+  const [currentPage, setCurrentPage] = useState(1);
+  const itemsPerPage = 12;
 
   useEffect(() => {
     fetchForms();
@@ -71,7 +74,11 @@ export default function OrdersPage() {
     }
 
     if (filter.status) {
-      result = result.filter(o => o.status === filter.status);
+      if (filter.status === 'edited') {
+        result = result.filter(o => o.isEdited);
+      } else {
+        result = result.filter(o => o.status === filter.status);
+      }
     }
 
     if (filter.search) {
@@ -97,6 +104,17 @@ export default function OrdersPage() {
 
     return result;
   }, [orders, filter]);
+
+  // Pagination logic
+  const totalPages = Math.ceil(filteredOrders.length / itemsPerPage);
+  const paginatedOrders = useMemo(() => {
+    const start = (currentPage - 1) * itemsPerPage;
+    return filteredOrders.slice(start, start + itemsPerPage);
+  }, [filteredOrders, currentPage]);
+
+  useEffect(() => {
+    setCurrentPage(1); // Reset to page 1 when filters change
+  }, [filter]);
 
   useEffect(() => {
     setShowBulkActions(selectedOrders.length > 0);
@@ -371,8 +389,6 @@ export default function OrdersPage() {
      const info = extractInfo(order.customerData);
      return (
         <motion.div
-            initial={{ opacity: 0, scale: 0.95 }}
-            animate={{ opacity: 1, scale: 1 }}
             className={`relative bg-white rounded-2xl border transition-all hover:shadow-xl ${isSelected ? 'border-blue-500 ring-4 ring-blue-500/10 bg-blue-50/5' : 'border-slate-200'} flex flex-col group`}
         >
             <div className="absolute top-4 left-4 z-10">
@@ -507,6 +523,20 @@ export default function OrdersPage() {
                                         <span className="font-bold opacity-80">Method</span>
                                         <span className="font-black capitalize">{order.paymentMethod}</span>
                                     </div>
+                                    {order.paymentDetails?.trxId && (
+                                        <div className="p-3 bg-white/20 rounded-xl space-y-2 mt-2">
+                                            <div className="flex justify-between items-center text-[10px] uppercase font-black">
+                                                <span className="opacity-70 text-blue-100">Transaction ID</span>
+                                                <span className="tracking-tighter">{order.paymentDetails.trxId}</span>
+                                            </div>
+                                            {order.paymentDetails.phoneNumber && (
+                                                <div className="flex justify-between items-center text-[10px] uppercase font-black">
+                                                    <span className="opacity-70 text-blue-100">Sender Number</span>
+                                                    <span>{order.paymentDetails.phoneNumber}</span>
+                                                </div>
+                                            )}
+                                        </div>
+                                    )}
                                     <div className="flex justify-between items-center text-sm">
                                         <span className="font-bold opacity-80">Delivery</span>
                                         <span className="font-black">৳{order.deliveryCharge}</span>
@@ -559,24 +589,45 @@ export default function OrdersPage() {
 
                 {/* Modal Footer */}
                  <div className="p-6 border-t border-slate-100 bg-slate-50/50 flex flex-col sm:flex-row gap-3 shrink-0">
-                    <button 
-                        onClick={() => printInvoice(order)}
-                        className="flex-1 py-4 bg-white border border-slate-200 text-slate-900 font-black rounded-2xl shadow-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
-                    >
-                         <Printer className="w-5 h-5" /> Print
-                    </button>
-                    <button 
-                        onClick={() => downloadInvoice(order)}
-                        className="flex-1 py-4 bg-blue-600 text-white font-black rounded-2xl shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
-                    >
-                         <Download className="w-5 h-5" /> Download PDF
-                    </button>
-                    <button 
-                        onClick={onClose}
-                        className="flex-1 py-4 bg-slate-100 text-slate-500 font-bold rounded-2xl hover:bg-slate-200 transition-all active:scale-[0.98]"
-                    >
-                        Close
-                    </button>
+                    <div className="flex-1 flex flex-col gap-2">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Change Order Status</span>
+                        <select
+                            value={order.status}
+                            onChange={(e) => updateStatus(order._id, e.target.value)}
+                            className="w-full py-3 px-4 bg-white border border-slate-200 text-slate-900 font-black rounded-2xl shadow-sm hover:bg-slate-50 transition-all outline-none focus:ring-4 focus:ring-blue-500/10 focus:border-blue-500"
+                        >
+                            <option value="pending">Pending</option>
+                            <option value="confirmed">Confirmed</option>
+                            <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
+                        </select>
+                    </div>
+                    <div className="flex-1 flex flex-col gap-2">
+                        <span className="text-[10px] font-black text-slate-400 uppercase tracking-widest ml-1">Documents</span>
+                        <div className="flex gap-2">
+                            <button 
+                                onClick={() => printInvoice(order)}
+                                className="flex-1 py-3 bg-white border border-slate-200 text-slate-900 font-black rounded-2xl shadow-sm hover:bg-slate-50 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                            >
+                                <Printer className="w-4 h-4" /> Print
+                            </button>
+                            <button 
+                                onClick={() => downloadInvoice(order)}
+                                className="flex-1 py-3 bg-blue-600 text-white font-black rounded-2xl shadow-xl shadow-blue-500/20 hover:bg-blue-700 transition-all flex items-center justify-center gap-2 active:scale-[0.98]"
+                            >
+                                <Download className="w-4 h-4" /> PDF
+                            </button>
+                        </div>
+                    </div>
+                    <div className="sm:w-24 flex flex-col gap-2">
+                         <span className="text-[10px] font-black text-white uppercase tracking-widest">.</span>
+                         <button 
+                            onClick={onClose}
+                            className="py-3 bg-slate-100 text-slate-500 font-bold rounded-2xl hover:bg-slate-200 transition-all active:scale-[0.98] w-full"
+                        >
+                            Close
+                        </button>
+                    </div>
                  </div>
             </motion.div>
         </div>
@@ -629,6 +680,7 @@ export default function OrdersPage() {
                         <option value="confirmed">Confirmed</option>
                         <option value="delivered">Delivered</option>
                         <option value="cancelled">Cancelled</option>
+                        <option value="edited">Edited Only</option>
                     </select>
                 </div>
 
@@ -747,12 +799,12 @@ export default function OrdersPage() {
               onClick={selectAll} 
               className="px-4 py-2 bg-slate-50 hover:bg-slate-100 border border-slate-200 rounded-xl text-xs font-black text-slate-600 transition-all active:scale-95"
             >
-              {selectedOrders.length === filteredOrders.length ? 'Reset Selection' : 'Select All On Page'}
+              {selectedOrders.length === filteredOrders.length ? 'Reset Selection' : 'Select All'}
             </button>
           </div>
           
-          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
-             {filteredOrders.map((order) => (
+           <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-6">
+             {paginatedOrders.map((order) => (
                 <OrderSummaryCard 
                     key={order._id}
                     order={order} 
@@ -765,6 +817,43 @@ export default function OrdersPage() {
                 />
              ))}
           </div>
+
+          {/* Pagination Controls */}
+          {totalPages > 1 && (
+            <div className="flex justify-center items-center gap-2 mt-12 pb-10">
+                <button 
+                    disabled={currentPage === 1}
+                    onClick={() => setCurrentPage(prev => Math.max(1, prev - 1))}
+                    className="p-3 bg-white border border-slate-200 rounded-2xl disabled:opacity-30 hover:bg-slate-50 transition-all"
+                >
+                    <ChevronRight className="w-5 h-5 rotate-180" />
+                </button>
+                
+                <div className="flex gap-2">
+                    {[...Array(totalPages)].map((_, i) => (
+                        <button
+                            key={i}
+                            onClick={() => setCurrentPage(i + 1)}
+                            className={`w-10 h-10 rounded-xl font-black text-sm transition-all ${
+                                currentPage === i + 1 
+                                ? 'bg-blue-600 text-white shadow-lg shadow-blue-500/30' 
+                                : 'bg-white border border-slate-200 text-slate-600 hover:bg-slate-50'
+                            }`}
+                        >
+                            {i + 1}
+                        </button>
+                    ))}
+                </div>
+
+                <button 
+                    disabled={currentPage === totalPages}
+                    onClick={() => setCurrentPage(prev => Math.min(totalPages, prev + 1))}
+                    className="p-3 bg-white border border-slate-200 rounded-2xl disabled:opacity-30 hover:bg-slate-50 transition-all"
+                >
+                    <ChevronRight className="w-5 h-5" />
+                </button>
+            </div>
+          )}
         </div>
       )}
       

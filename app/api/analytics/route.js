@@ -1,8 +1,10 @@
 import { NextResponse } from 'next/server';
-import { auth } from '@/app/api/auth/[...nextauth]/route';
+import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 import Form from '@/models/Form';
+import FormStat from '@/models/FormStat';
+import mongoose from 'mongoose';
 
 export async function GET(req) {
   try {
@@ -15,16 +17,19 @@ export async function GET(req) {
 
     const { searchParams } = new URL(req.url);
     const formId = searchParams.get('formId');
-    const userId = session.user.id;
+    const { id: userIdStr } = session.user;
 
-    // Filter by userId
+    // Filter by userId - cast to ObjectId for aggregation
+    const userId = new mongoose.Types.ObjectId(userIdStr);
     let query = { userId };
-    if (formId && formId !== 'all') {
-      query.formId = formId;
+    
+    if (formId && formId !== 'all' && mongoose.Types.ObjectId.isValid(formId)) {
+      query.formId = new mongoose.Types.ObjectId(formId);
     }
 
     const todayStart = new Date();
     todayStart.setHours(0, 0, 0, 0);
+    const todayStr = new Date().toISOString().split('T')[0];
 
     // Fetch basic stats
     const [
@@ -32,20 +37,19 @@ export async function GET(req) {
       pendingOrders,
       confirmedOrders,
       deliveredOrders,
-      uniqueCustomers,
       revenueResult,
       dailyOrders,
       todayOrders,
       todayRevenueResult,
-      todayCustomers
+      todayStatusCounts,
+      recentOrders
     ] = await Promise.all([
       Order.countDocuments(query),
       Order.countDocuments({ ...query, status: 'pending' }),
       Order.countDocuments({ ...query, status: 'confirmed' }),
       Order.countDocuments({ ...query, status: 'delivered' }),
-      Order.distinct('customerData.phone', query).then(phones => phones.length),
       Order.aggregate([
-        { $match: query },
+        { $match: { ...query, status: 'delivered' } },
         { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
       ]),
       Order.aggregate([
@@ -59,18 +63,68 @@ export async function GET(req) {
           $group: {
             _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
             count: { $sum: 1 },
-            revenue: { $sum: { $add: ["$totalAmount", "$deliveryCharge"] } }
+            revenue: { 
+              $sum: { 
+                $cond: [
+                  { $eq: ["$status", "delivered"] },
+                  { $add: ["$totalAmount", "$deliveryCharge"] },
+                  0
+                ]
+              }
+            }
           }
         },
         { $sort: { _id: 1 } }
       ]),
       Order.countDocuments({ ...query, createdAt: { $gte: todayStart } }),
       Order.aggregate([
-        { $match: { ...query, createdAt: { $gte: todayStart } } },
+        { $match: { ...query, createdAt: { $gte: todayStart }, status: 'delivered' } },
         { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
       ]),
-      Order.distinct('customerData.phone', { ...query, createdAt: { $gte: todayStart } }).then(phones => phones.length)
+      Order.aggregate([
+          { $match: { ...query, createdAt: { $gte: todayStart } } },
+          { $group: { _id: "$status", count: { $sum: 1 } } }
+      ]),
+      Order.find(query).sort({ createdAt: -1 }).limit(5).populate('formId', 'title')
     ]);
+
+    let views = 0;
+    let uniqueViews = 0;
+    let clicks = 0;
+    let todayViews = 0;
+    let todayUniqueViews = 0;
+    let todayClicks = 0;
+    let stockInfo = null;
+
+    if (formId && formId !== 'all') {
+      const selectedFormDoc = await Form.findById(formId);
+      views = selectedFormDoc?.views || 0;
+      uniqueViews = selectedFormDoc?.uniqueViews || 0;
+      clicks = selectedFormDoc?.clicks || 0;
+      
+      const dailyStat = await FormStat.findOne({ formId, date: todayStr });
+      todayViews = dailyStat?.views || 0;
+      todayUniqueViews = dailyStat?.uniqueViews || 0;
+      todayClicks = dailyStat?.clicks || 0;
+
+      stockInfo = {
+          initial: selectedFormDoc?.settings?.initialStock || selectedFormDoc?.settings?.stockLimit || 0,
+          current: selectedFormDoc?.settings?.stockLimit || 0
+      };
+    } else {
+      const allForms = await Form.find({ userId });
+      views = allForms.reduce((sum, f) => sum + (f.views || 0), 0);
+      uniqueViews = allForms.reduce((sum, f) => sum + (f.uniqueViews || 0), 0);
+      clicks = allForms.reduce((sum, f) => sum + (f.clicks || 0), 0);
+
+      const allDailyStats = await FormStat.find({ 
+          formId: { $in: allForms.map(f => f._id) }, 
+          date: todayStr 
+      });
+      todayViews = allDailyStats.reduce((sum, s) => sum + (s.views || 0), 0);
+      todayUniqueViews = allDailyStats.reduce((sum, s) => sum + (s.uniqueViews || 0), 0);
+      todayClicks = allDailyStats.reduce((sum, s) => sum + (s.clicks || 0), 0);
+    }
 
     // Calculate busiest day
     let busiestDay = { date: 'N/A', count: 0 };
@@ -84,15 +138,21 @@ export async function GET(req) {
       pending: pendingOrders,
       confirmed: confirmedOrders,
       delivered: deliveredOrders,
-      customers: uniqueCustomers,
       revenue: (revenueResult[0]?.total || 0) + (revenueResult[0]?.delivery || 0),
       chartData: dailyOrders.map(d => ({ date: d._id, orders: d.count, revenue: d.revenue })),
       todaysStats: {
         orders: todayOrders,
         revenue: (todayRevenueResult[0]?.total || 0) + (todayRevenueResult[0]?.delivery || 0),
-        customers: todayCustomers
+        views: todayViews,
+        uniqueViews: todayUniqueViews,
+        clicks: todayClicks
       },
-      busiestDay
+      busiestDay,
+      views,
+      uniqueViews,
+      clicks,
+      stockInfo,
+      recentOrders
     };
 
     return NextResponse.json(stats);

@@ -1,7 +1,28 @@
 import { NextResponse } from 'next/server';
-import { auth } from "@/app/api/auth/[...nextauth]/route";
+import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
+
+export async function GET() {
+  try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    await dbConnect();
+    const user = await User.findById(session.user.id).select('-password');
+    
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({ user });
+  } catch (error) {
+    console.error('Profile fetch error:', error);
+    return NextResponse.json({ error: 'Something went wrong' }, { status: 500 });
+  }
+}
 
 export async function PUT(req) {
   try {
@@ -10,7 +31,7 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    const { name, shopName } = await req.json();
+    const { name, shopName, lowStockThreshold } = await req.json();
 
     if (!name || !shopName) {
       return NextResponse.json({ error: 'Name and Shop Name are required' }, { status: 400 });
@@ -37,9 +58,12 @@ export async function PUT(req) {
       return NextResponse.json({ error: 'Shop name already taken' }, { status: 400 });
     }
 
+    const updateData = { name, shopName: shopName.toLowerCase() };
+    if (lowStockThreshold !== undefined) updateData.lowStockThreshold = Number(lowStockThreshold);
+
     const user = await User.findByIdAndUpdate(
       session.user.id,
-      { name, shopName: shopName.toLowerCase() },
+      updateData,
       { new: true }
     );
 
@@ -47,7 +71,11 @@ export async function PUT(req) {
       message: 'Profile updated successfully',
       user: {
         name: user.name,
-        shopName: user.shopName
+        shopName: user.shopName,
+        plan: user.plan,
+        email: user.email,
+        id: user._id,
+        lowStockThreshold: user.lowStockThreshold
       }
     });
   } catch (error) {
