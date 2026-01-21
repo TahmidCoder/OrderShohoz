@@ -1,0 +1,73 @@
+import { NextResponse } from 'next/server';
+import connectDB from '@/lib/mongodb';
+import User from '@/models/User';
+import { PRO_DURATION_MS } from '@/lib/planRestrictions';
+
+export async function POST(req) {
+  try {
+     // Security check
+     if (process.env.NODE_ENV === 'production') {
+        const authHeader = req.headers.get('authorization');
+        if (authHeader !== `Bearer ${process.env.ADMIN_SECRET}`) {
+             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+        }
+     }
+
+     const { userId, plan } = await req.json();
+
+     if (!['free', 'pro'].includes(plan)) {
+         return NextResponse.json({ error: 'Invalid plan' }, { status: 400 });
+     }
+
+     await connectDB();
+
+     const user = await User.findById(userId);
+     if (!user) {
+         return NextResponse.json({ error: 'User not found' }, { status: 404 });
+     }
+
+     const previousPlan = user.plan;
+     user.plan = plan;
+     
+     if (plan === 'pro') {
+         // Upgrading to Pro
+         const isAlreadyPro = previousPlan === 'pro' && user.planExpiresAt && new Date(user.planExpiresAt) > new Date();
+         const currentExpiry = isAlreadyPro ? new Date(user.planExpiresAt).getTime() : Date.now();
+         
+         user.planStartedAt = new Date();
+         // Stack duration
+         user.planExpiresAt = new Date(currentExpiry + PRO_DURATION_MS);
+         
+         // Auto-set brand name to shop name if not already set
+         if (!user.branding?.businessName) {
+           user.branding = user.branding || {};
+           user.branding.businessName = user.shopName || user.name;
+         }
+         
+         // Re-enable forms
+         const Form = (await import('@/models/Form')).default;
+         await Form.updateMany({ userId: user._id }, { isEnabled: true });
+
+     } else {
+         // Downgrading to Free (canceling Pro)
+         user.planExpiresAt = null;
+         user.planStartedAt = null;
+         
+         // Note: Forms remain enabled, but user is subject to Free plan limits
+         // Order limits will be enforced by the orderLimitMiddleware
+     }
+
+     await user.save();
+
+     const action = plan === 'pro' ? 'upgraded' : 'downgraded';
+     return NextResponse.json({ 
+       success: true, 
+       message: `User ${action} to ${plan} successfully`,
+       previousPlan,
+       newPlan: plan
+     });
+
+  } catch (error) {
+     return NextResponse.json({ error: error.message }, { status: 500 });
+  }
+}

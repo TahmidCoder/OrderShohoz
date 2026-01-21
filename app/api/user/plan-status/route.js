@@ -1,0 +1,32 @@
+import { auth } from '@/lib/auth';
+import User from '@/models/User';
+import connectDB from '@/lib/mongodb';
+import { NextResponse } from 'next/server';
+
+export async function GET(req) {
+  try {
+    const session = await auth();
+    if (!session) {
+      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    await connectDB();
+
+    const user = await User.findById(session.user.id).select('plan planStartedAt planExpiresAt bkashNumber');
+    
+    if (!user) {
+      return NextResponse.json({ error: 'User not found' }, { status: 404 });
+    }
+
+    return NextResponse.json({
+      plan: user.plan,
+      planStartedAt: user.planStartedAt,
+      planExpiresAt: user.planExpiresAt,
+      bkashNumber: user.bkashNumber
+    });
+
+  } catch (error) {
+    console.error('Get plan status error:', error);
+    return NextResponse.json({ error: 'Server error' }, { status: 500 });
+  }
+}

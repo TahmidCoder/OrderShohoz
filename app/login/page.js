@@ -1,14 +1,22 @@
 "use client";
 
-import { useState } from "react";
-import { signIn } from "next-auth/react";
+import { signIn, useSession } from "next-auth/react";
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Mail, Lock, ArrowRight, Loader } from "lucide-react";
 
 export default function LoginPage() {
+  const { data: session } = useSession();
   const router = useRouter();
+  
+  useEffect(() => {
+    if (session) {
+      router.push("/dashboard");
+    }
+  }, [session, router]);
+
   const [formData, setFormData] = useState({ email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -48,11 +56,11 @@ export default function LoginPage() {
         <div className="bg-white rounded-3xl shadow-2xl p-8 border border-slate-200">
           {/* Logo */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <span className="text-white font-bold text-2xl">OS</span>
+            <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
+              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h1>
-            <p className="text-slate-600">Sign in to your OrderSohoj account</p>
+            <p className="text-slate-600">Sign in to your OrderShohoj account</p>
           </div>
 
           {/* Error Message */}
@@ -142,3 +150,4 @@ export default function LoginPage() {
     </div>
   );
 }
+

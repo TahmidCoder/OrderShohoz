@@ -4,6 +4,8 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
+import { getUserData } from "@/lib/userStorage";
+import { UPGRADE_HIDDEN_MS } from "@/lib/planRestrictions";
 import {
   Home,
   FileText,
@@ -18,12 +20,42 @@ import {
 export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
   const pathname = usePathname();
   const [isDesktop, setIsDesktop] = useState(true);
+  const [loading, setLoading] = useState(true);
+  const [hideUpgrade, setHideUpgrade] = useState(true);
 
   useEffect(() => {
     const checkScreen = () => setIsDesktop(window.innerWidth >= 1024);
     checkScreen();
     window.addEventListener("resize", checkScreen);
-    return () => window.removeEventListener("resize", checkScreen);
+    
+    // Check upgrade visibility
+    const checkUpgradeVisibility = () => {
+      const user = getUserData();
+      if (!user) {
+        setLoading(true);
+        return;
+      }
+
+      if (user.plan === 'pro' && user.planStartedAt) {
+        const elapsed = Date.now() - new Date(user.planStartedAt).getTime();
+        if (elapsed < UPGRADE_HIDDEN_MS) {
+          setHideUpgrade(true);
+        } else {
+          setHideUpgrade(false);
+        }
+      } else if (user.plan === 'free') {
+        setHideUpgrade(false);
+      }
+      setLoading(false);
+    };
+
+    checkUpgradeVisibility();
+    const interval = setInterval(checkUpgradeVisibility, 5000); // Re-check more frequently
+
+    return () => {
+      window.removeEventListener("resize", checkScreen);
+      clearInterval(interval);
+    };
   }, []);
 
   const menuItems = [
@@ -37,7 +69,8 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
       ]
     },
     { icon: Package, label: "Orders", href: "/dashboard/orders" },
-    { icon: ArrowUpCircle, label: "Upgrade", href: "/dashboard/upgrade" },
+    // Conditionally show Upgrade
+    ...(!hideUpgrade ? [{ icon: ArrowUpCircle, label: "Upgrade", href: "/dashboard/upgrade" }] : []),
     { icon: Settings, label: "Settings", href: "/dashboard/settings" }
   ];
 
@@ -77,10 +110,10 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         {/* Logo */}
         <div className="h-20 flex items-center justify-between px-6 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-              <span className="text-white font-bold text-lg">OS</span>
+            <div className="w-10 h-10 relative rounded-xl overflow-hidden shadow-sm">
+              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
             </div>
-            <span className="font-bold text-xl text-slate-900">OrderSohoj</span>
+            <span className="font-bold text-xl text-slate-900">OrderShohoj</span>
           </div>
           <button
             onClick={() => setIsMobileOpen(false)}
@@ -141,12 +174,18 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4">
             <p className="text-sm font-semibold text-slate-900 mb-1">Need help?</p>
             <p className="text-xs text-slate-600 mb-3">Contact our support team</p>
-            <button className="w-full py-2 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors">
+            <a 
+              href="https://m.me/ordersohoj" 
+              target="_blank" 
+              rel="noopener noreferrer"
+              className="block w-full text-center py-2 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"
+            >
               Get Support
-            </button>
+            </a>
           </div>
         </div>
       </motion.aside>
     </>
   );
 }
+

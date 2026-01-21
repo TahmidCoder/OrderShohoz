@@ -14,6 +14,10 @@ const UserSchema = new mongoose.Schema({
     lowercase: true,
     trim: true
   },
+  bkashNumber: {
+    type: String,
+    trim: true
+  },
   shopName: {
     type: String,
     unique: true,
@@ -36,15 +40,13 @@ const UserSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
-  paymentInfo: {
-    phone: String,
-    trxId: String,
-    refCode: String,
-    status: {
-      type: String,
-      enum: ['pending', 'approved', 'rejected'],
-      default: 'pending'
-    }
+  planStartedAt: {
+    type: Date,
+    default: null
+  },
+  couponUsed: {
+    code: String,
+    usedAt: Date
   },
   branding: {
     businessName: String,

@@ -4,8 +4,10 @@ import { motion } from "framer-motion";
 import { LayoutDashboard, Menu, X } from "lucide-react";
 import Link from "next/link";
 import { useState } from "react";
+import { useSession } from "next-auth/react";
 
 export default function Navbar() {
+  const { data: session } = useSession();
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
 
   return (
@@ -22,17 +24,17 @@ export default function Navbar() {
             className="flex items-center gap-3 cursor-pointer group"
             whileHover={{ scale: 1.02 }}
           >
-            <div className="w-11 h-11 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-shadow">
-              <LayoutDashboard className="w-6 h-6 text-white" />
+            <div className="w-11 h-11 relative rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-shadow">
+              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
             </div>
             <span className="font-bold text-2xl tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-              OrderSohoj
+              OrderShohoj
             </span>
           </motion.div>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
-            {["Features", "Pricing", "Contact"].map((item, i) => (
+            {["ফিচারস", "প্রাইসিং", "যোগাযোগ"].map((item, i) => (
               <motion.div
                 key={item}
                 initial={{ opacity: 0, y: -20 }}
@@ -40,7 +42,7 @@ export default function Navbar() {
                 transition={{ delay: i * 0.1 }}
               >
                 <Link 
-                  href={item === "Pricing" ? "#pricing" : "#"} 
+                  href={item === "প্রাইসিং" ? "#pricing" : "#"} 
                   className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors relative group"
                 >
                   {item}
@@ -52,16 +54,28 @@ export default function Navbar() {
 
           {/* CTA Buttons */}
           <div className="hidden md:flex items-center gap-4">
-            <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
-              Log in
-            </Link>
-            <Link 
-              href="/signup" 
-              className="group relative inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 overflow-hidden"
-            >
-              <span className="relative z-10">Get Started</span>
-              <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
-            </Link>
+            {session ? (
+               <Link 
+               href="/dashboard" 
+               className="group relative inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 overflow-hidden"
+             >
+               <span className="relative z-10">ড্যাশবোর্ড</span>
+               <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+             </Link>
+            ) : (
+              <>
+                <Link href="/login" className="text-sm font-semibold text-slate-600 hover:text-slate-900 transition-colors">
+                  লগ ইন
+                </Link>
+                <Link 
+                  href="/signup" 
+                  className="group relative inline-flex items-center justify-center px-6 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-lg shadow-blue-500/25 hover:shadow-blue-500/40 hover:-translate-y-0.5 overflow-hidden"
+                >
+                  <span className="relative z-10">শুরু করুন</span>
+                  <div className="absolute inset-0 bg-white/20 translate-y-full group-hover:translate-y-0 transition-transform duration-300" />
+                </Link>
+              </>
+            )}
           </div>
 
           {/* Mobile Menu Button */}
@@ -83,22 +97,30 @@ export default function Navbar() {
           className="md:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl"
         >
           <div className="px-4 py-6 space-y-4">
-            {["Features", "Pricing", "Contact"].map((item) => (
+            {["ফিচারস", "প্রাইসিং", "যোগাযোগ"].map((item) => (
               <Link
                 key={item}
-                href={item === "Pricing" ? "#pricing" : "#"}
+                href={item === "প্রাইসিং" ? "#pricing" : "#"}
                 className="block px-4 py-2 text-base font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
               >
                 {item}
               </Link>
             ))}
             <div className="pt-4 space-y-3">
-              <Link href="/login" className="block w-full text-center px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl transition-colors">
-                Log in
-              </Link>
-              <Link href="/signup" className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25">
-                Get Started
-              </Link>
+              {session ? (
+                <Link href="/dashboard" className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25">
+                  ড্যাশবোর্ড
+                </Link>
+              ) : (
+                <>
+                  <Link href="/login" className="block w-full text-center px-4 py-2 text-sm font-semibold text-slate-600 hover:text-slate-900 border border-slate-200 rounded-xl transition-colors">
+                    লগ ইন
+                  </Link>
+                  <Link href="/signup" className="block w-full text-center px-4 py-2.5 text-sm font-semibold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl shadow-lg shadow-blue-500/25">
+                    শুরু করুন
+                  </Link>
+                </>
+              )}
             </div>
           </div>
         </motion.div>
@@ -106,3 +128,4 @@ export default function Navbar() {
     </motion.nav>
   );
 }
+

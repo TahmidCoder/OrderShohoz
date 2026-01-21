@@ -32,7 +32,7 @@ const FormSchema = new mongoose.Schema({
   fields: [{
     type: {
       type: String,
-      enum: ['text', 'textarea', 'number', 'email', 'name', 'phone', 'address', 'title', 'dropdown', 'checkbox', 'quantity'],
+      enum: ['text', 'textarea', 'number', 'email', 'name', 'phone', 'address', 'title', 'dropdown', 'checkbox', 'quantity','product'],
       required: true
     },
     label: {
@@ -54,10 +54,7 @@ const FormSchema = new mongoose.Schema({
       type: Number,
       required: true
     },
-    includeInInvoice: {
-      type: Boolean,
-      default: true
-    }
+
   }],
   deliveryCharges: {
     insideCity: {
@@ -121,13 +118,13 @@ const FormSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  uniqueViews: {
-    type: Number,
-    default: 0
-  },
   clicks: {
     type: Number,
     default: 0
+  },
+  isEnabled: {
+    type: Boolean,
+    default: true
   }
 }, {
   timestamps: true

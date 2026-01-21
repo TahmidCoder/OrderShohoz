@@ -1,7 +1,8 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { Suspense, useState, useEffect, useMemo } from "react";
 import { useSession } from "next-auth/react";
+import { useSearchParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { 
   Package, 
@@ -21,6 +22,7 @@ import {
   CreditCard,
   ChevronRight
 } from "lucide-react";
+import { hasFeatureAccess } from "@/lib/planRestrictions";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
@@ -44,8 +46,9 @@ const extractInfo = (customerData) => {
   };
 };
 
-export default function OrdersPage() {
+function OrdersContent() {
   const { data: session } = useSession();
+  const searchParams = useSearchParams();
   const [orders, setOrders] = useState([]);
   const [forms, setForms] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -60,6 +63,15 @@ export default function OrdersPage() {
   const [selectedOrderForModal, setSelectedOrderForModal] = useState(null);
   const [currentPage, setCurrentPage] = useState(1);
   const itemsPerPage = 12;
+  const [hiddenOrdersCount, setHiddenOrdersCount] = useState(0);
+
+  // Read status from URL parameters
+  useEffect(() => {
+    const statusParam = searchParams.get('status');
+    if (statusParam) {
+      setFilter(prev => ({ ...prev, status: statusParam }));
+    }
+  }, [searchParams]);
 
   useEffect(() => {
     fetchForms();
@@ -136,6 +148,7 @@ export default function OrdersPage() {
       const res = await fetch(`/api/orders`);
       const data = await res.json();
       setOrders(data.orders || []);
+      setHiddenOrdersCount(data.hiddenOrdersCount || 0);
     } catch (error) {
       console.error('Failed to fetch orders:', error);
     } finally {
@@ -193,10 +206,12 @@ export default function OrdersPage() {
     const charge = order.deliveryCharge || 0;
     const total = (order.totalAmount || 0) + charge;
     
-    const isPro = session?.user?.plan === 'pro';
-    const branding = (isPro && session?.user?.branding) ? session.user.branding : {
-      businessName: 'OrderSohoj',
-      logo: null,
+    const userPlan = session?.user?.plan || 'free';
+    const canUseCustomBranding = hasFeatureAccess(userPlan, 'customBranding');
+    
+    const branding = (canUseCustomBranding && session?.user?.branding) ? session.user.branding : {
+      businessName: 'OrderShohoj',
+      logo: '/logo.jpg',
       primaryColor: '#2563eb'
     };
     const primaryColor = branding.primaryColor || '#2563eb';
@@ -292,7 +307,7 @@ export default function OrdersPage() {
     invoiceWindow.document.write(`
       <html>
         <head>
-          <title>OrderSohoj Invoice #${order._id.slice(-6).toUpperCase()}</title>
+          <title>OrderShohoj Invoice #${order._id.slice(-6).toUpperCase()}</title>
           <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
           <style>@page { margin: 0; }</style>
         </head>
@@ -356,7 +371,7 @@ export default function OrdersPage() {
     invoiceWindow.document.write(`
       <html>
         <head>
-          <title>Bulk Invoices - OrderSohoj</title>
+          <title>Bulk Invoices - OrderShohoj</title>
           <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
           <style>@page { margin: 0; }</style>
         </head>
@@ -380,7 +395,6 @@ export default function OrdersPage() {
       case 'pending': return 'bg-orange-100 text-orange-700 border-orange-200';
       case 'confirmed': return 'bg-blue-100 text-blue-700 border-blue-200';
       case 'delivered': return 'bg-emerald-100 text-emerald-700 border-emerald-200';
-      case 'cancelled': return 'bg-red-100 text-red-700 border-red-200';
       default: return 'bg-slate-100 text-slate-700 border-slate-200';
     }
   };
@@ -435,7 +449,6 @@ export default function OrdersPage() {
                     <option value="pending">Pending</option>
                     <option value="confirmed">Confirmed</option>
                     <option value="delivered">Delivered</option>
-                    <option value="cancelled">Cancelled</option>
                 </select>
 
                 <div className="flex gap-1 shrink-0">
@@ -599,7 +612,6 @@ export default function OrdersPage() {
                             <option value="pending">Pending</option>
                             <option value="confirmed">Confirmed</option>
                             <option value="delivered">Delivered</option>
-                            <option value="cancelled">Cancelled</option>
                         </select>
                     </div>
                     <div className="flex-1 flex flex-col gap-2">
@@ -653,6 +665,26 @@ export default function OrdersPage() {
         </div>
       </div>
 
+       {hiddenOrdersCount > 0 && (
+        <div className="mb-8 p-6 bg-gradient-to-r from-violet-600 to-indigo-600 rounded-3xl text-white shadow-xl shadow-indigo-500/20 flex flex-col sm:flex-row items-center justify-between gap-6">
+           <div className="flex items-center gap-4">
+              <div className="w-12 h-12 bg-white/20 rounded-2xl flex items-center justify-center backdrop-blur-sm">
+                 <Package className="w-6 h-6 text-white" />
+              </div>
+              <div>
+                 <h3 className="text-lg font-black leading-tight">You have {hiddenOrdersCount} more hidden orders</h3>
+                 <p className="text-indigo-100 font-medium text-sm">Upgrade your plan to unlock and view these orders.</p>
+              </div>
+           </div>
+           <button 
+             onClick={() => window.location.href = '/dashboard/upgrade'}
+             className="px-6 py-3 bg-white text-indigo-600 font-black rounded-xl hover:bg-indigo-50 transition-colors shadow-lg whitespace-nowrap"
+           >
+              Upgrade Plan
+           </button>
+        </div>
+      )}
+
       {/* Modern Filter Bar */}
       <div className="grid grid-cols-1 xl:grid-cols-4 gap-4 mb-8">
         <div className="xl:col-span-3 bg-white rounded-3xl p-3 border border-slate-200 shadow-sm flex flex-col md:flex-row gap-2">
@@ -679,7 +711,6 @@ export default function OrdersPage() {
                         <option value="pending">Pending</option>
                         <option value="confirmed">Confirmed</option>
                         <option value="delivered">Delivered</option>
-                        <option value="cancelled">Cancelled</option>
                         <option value="edited">Edited Only</option>
                     </select>
                 </div>
@@ -767,7 +798,7 @@ export default function OrdersPage() {
               onClick={() => setSelectedOrders([])}
               className="ml-4 p-2 bg-white/10 hover:bg-red-500 transition-colors rounded-xl"
               title="Cancel Selection"
-            >
+              >
               <X className="w-5 h-5" />
             </button>
           </motion.div>
@@ -870,3 +901,27 @@ export default function OrdersPage() {
     </div>
   );
 }
+
+export default function OrdersPage() {
+  return (
+    <Suspense fallback={
+      <div className="max-w-7xl mx-auto px-4 py-8">
+        <div className="animate-pulse space-y-8">
+          <div className="h-12 bg-slate-200 rounded-2xl w-1/4" />
+          <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+            <div className="h-32 bg-slate-200 rounded-3xl md:col-span-3" />
+            <div className="h-32 bg-slate-200 rounded-3xl" />
+          </div>
+          <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
+            {[...Array(8)].map((_, i) => (
+              <div key={i} className="h-64 bg-slate-100 rounded-3xl" />
+            ))}
+          </div>
+        </div>
+      </div>
+    }>
+      <OrdersContent />
+    </Suspense>
+  );
+}
+

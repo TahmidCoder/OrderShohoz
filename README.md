@@ -1,4 +1,4 @@
-# OrderSohoj - Full-Stack SaaS Dashboard
+# OrderLink - Full-Stack SaaS Dashboard
 
 A complete order management platform for small businesses in Bangladesh.
 
@@ -67,7 +67,7 @@ mongod --dbpath=path/to/your/data/directory
 Create a `.env.local` file in the root directory:
 
 ```env
-MONGODB_URI=mongodb://localhost:27017/ordersohoj
+MONGODB_URI=mongodb://localhost:27017/OrderLink
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=your-secret-key-here
 
@@ -217,3 +217,4 @@ MIT
 ## 👨‍💻 Developer
 
 Built with ❤️ for Bangladeshi small businesses
+

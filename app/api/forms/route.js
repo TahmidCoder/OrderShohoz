@@ -3,6 +3,7 @@ import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
 import User from '@/models/User';
+import { canCreateForm, getMaxForms, PLAN_LIMITS } from '@/lib/planRestrictions';
 
 
 // GET - Fetch all forms for authenticated user
@@ -51,25 +52,22 @@ export async function POST(req) {
     // Check plan limits
     const userForms = await Form.countDocuments({ userId: session.user.id });
     
-    if (user?.plan === 'free' && userForms >= 1) {
+    if (!canCreateForm(user?.plan, userForms)) {
       return NextResponse.json(
-        { error: 'Free plan limited to 1 form. Upgrade to Pro for unlimited forms.' },
+        { error: `Free plan limited to ${getMaxForms(user?.plan)} forms. Upgrade to Pro for unlimited forms.` },
         { status: 403 }
       );
     }
 
     // Check image limits
     if (images && images.length > 0) {
-      if (user?.plan === 'free' && images.length > 1) {
+      const plan = user?.plan || 'free';
+      const maxImages = PLAN_LIMITS[plan].maxImages;
+      
+      if (images.length > maxImages) {
         return NextResponse.json(
-          { error: 'Free plan limited to 1 image. Upgrade to Pro for up to 10 images.' },
+          { error: `${plan === 'free' ? 'Free' : 'Pro'} plan limited to ${maxImages} images.` },
           { status: 403 }
-        );
-      }
-      if (user?.plan === 'pro' && images.length > 10) {
-        return NextResponse.json(
-          { error: 'Maximum 10 images allowed' },
-          { status: 400 }
         );
       }
     }

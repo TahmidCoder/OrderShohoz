@@ -7,14 +7,14 @@ import {
 
 export default function Features() {
   const features = [
-    { icon: Timer, title: "Lightning Fast Setup", desc: "Create forms in 60 seconds", badge: "60 sec", gradient: "from-orange-500 to-red-500" },
-    { icon: Box, title: "Smart Inventory", desc: "Real-time stock tracking", badge: "100% accuracy", gradient: "from-blue-500 to-cyan-500" },
-    { icon: Calculator, title: "Auto Calculations", desc: "Delivery charges automated", badge: "Zero errors", gradient: "from-purple-500 to-pink-500" },
-    { icon: Clock, title: "Time Saver", desc: "No more inbox management", badge: "30+ hrs/month", gradient: "from-emerald-500 to-teal-500" },
-    { icon: ShieldCheck, title: "Data Security", desc: "Your data is always safe", badge: "Bank-level", gradient: "from-indigo-500 to-blue-600" },
-    { icon: Store, title: "Customer Portal", desc: "Professional experience", badge: "5-star rated", gradient: "from-yellow-500 to-orange-500" },
-    { icon: BarChart2, title: "Sales Analytics", desc: "Track your growth", badge: "Real-time", gradient: "from-green-500 to-emerald-600" },
-    { icon: Palette, title: "Custom Branding", desc: "Make it yours", badge: "Pro only", gradient: "from-pink-500 to-rose-600" },
+    { icon: Timer, title: "বিদ্যুৎ গতিতে সেটআপ", desc: "ফর্ম তৈরি করুন ৬০ সেকেন্ডে", badge: "৬০ সে.", gradient: "from-orange-500 to-red-500" },
+    { icon: Box, title: "স্মার্ট ইনভেন্টরি", desc: "রিয়েল-টাইম স্টক ট্র্যাকিং", badge: "১০০% নির্ভুল", gradient: "from-blue-500 to-cyan-500" },
+    { icon: Calculator, title: "অটো ক্যালকুলেশন", desc: "ডেলিভারি চার্জ স্বয়ংক্রিয়", badge: "ভুল শূন্য", gradient: "from-purple-500 to-pink-500" },
+    { icon: Clock, title: "সময় সাশ্রয়ী", desc: "ইনবক্স ম্যানেজ করার ঝামেলা নেই", badge: "৩০+ ঘণ্টা/মাস", gradient: "from-emerald-500 to-teal-500" },
+    { icon: ShieldCheck, title: "ডাটা সিকিউরিটি", desc: "আপনার তথ্য সর্বদা নিরাপদ", badge: "ব্যাংক-লেভেল", gradient: "from-indigo-500 to-blue-600" },
+    { icon: Store, title: "কাস্টমার পোর্টাল", desc: "পেশাদার অভিজ্ঞতা", badge: "৫-স্টার রেটেড", gradient: "from-yellow-500 to-orange-500" },
+    { icon: BarChart2, title: "সেলস অ্যানালিটিক্স", desc: "আপনার গ্রোথ ট্র্যাক করুন", badge: "রিয়েল-টাইম", gradient: "from-green-500 to-emerald-600" },
+    { icon: Palette, title: "কাস্টম ব্র্যান্ডিং", desc: "নিজের মতো সাজান", badge: "প্রো ফিচার", gradient: "from-pink-500 to-rose-600" },
   ];
 
   return (
@@ -36,16 +36,16 @@ export default function Features() {
           className="text-center mb-20"
         >
           <span className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200/50 text-indigo-700 text-sm font-semibold mb-6">
-            Powerful Features
+            শক্তিশালী ফিচারস
           </span>
           <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
-            <span className="text-slate-900">Everything You Need</span>{" "}
+            <span className="text-slate-900">আপনার যা কিছু প্রয়োজন</span>{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600">
-              to Succeed
+              সফল হতে
             </span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Professional tools that make you look like an enterprise, backed by cutting-edge technology
+            পেশাদার টুলস যা আপনাকে এন্টারপ্রাইজের মতো দেখাবে, কাটিং-এজ টেকনোলজি দ্বারা ব্যাকড
           </p>
         </motion.div>
 
@@ -103,10 +103,10 @@ export default function Features() {
           className="mt-20 grid grid-cols-2 md:grid-cols-4 gap-8 max-w-4xl mx-auto"
         >
           {[
-            { value: "99.9%", label: "Uptime" },
-            { value: "24/7", label: "Support" },
-            { value: "50K+", label: "Orders" },
-            { value: "5-Star", label: "Rated" }
+            { value: "৯৯.৯%", label: "আপটাইম" },
+            { value: "২৪/৭", label: "সাপোর্ট" },
+            { value: "৫০ হাজার+", label: "অর্ডারস" },
+            { value: "৫-স্টার", label: "রেটেড" }
           ].map((stat, i) => (
             <div key={i} className="text-center">
               <div className="text-4xl font-extrabold text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600 mb-2">

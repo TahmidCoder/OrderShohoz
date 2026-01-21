@@ -27,7 +27,7 @@ export default function Hero() {
             className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 shadow-lg shadow-blue-100/50 text-blue-700 text-sm font-semibold mb-8 hover:shadow-blue-200/50 hover:border-blue-300/50 transition-all cursor-default group"
           >
             <Sparkles className="w-4 h-4 text-blue-600 group-hover:rotate-12 transition-transform" />
-            <span>New: Smart Inventory Tracking</span>
+            <span>নতুন: স্মার্ট ইনভেন্টরি ট্র্যাকিং</span>
             <span className="relative flex h-2.5 w-2.5">
               <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
               <span className="relative inline-flex rounded-full h-2.5 w-2.5 bg-blue-600"></span>
@@ -41,11 +41,11 @@ export default function Hero() {
             transition={{ duration: 0.6, delay: 0.1 }}
             className="text-5xl md:text-7xl lg:text-8xl font-extrabold tracking-tight mb-8 leading-[1.05]"
           >
-            <span className="text-slate-900">Manage Orders</span>{" "}
+            <span className="text-slate-900">অর্ডার ম্যানেজ করুন</span>{" "}
             <br className="hidden md:block"/>
             <span className="relative inline-block">
               <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 animate-gradient">
-                Faster & Simpler
+                দ্রুত এবং সহজে
               </span>
               <motion.div
                 initial={{ width: 0 }}
@@ -63,8 +63,8 @@ export default function Hero() {
             transition={{ duration: 0.6, delay: 0.3 }}
             className="text-xl md:text-2xl text-slate-600 mb-12 max-w-3xl mx-auto leading-relaxed font-medium"
           >
-            The all-in-one platform for Bangladeshi small businesses. 
-            <span className="text-blue-600 font-semibold"> Automate delivery calculations</span>, track stock, and manage orders in seconds.
+            বাংলাদেশি ছোট ব্যবসার জন্য একটি অল-ইন-ওয়ান প্ল্যাটফর্ম।
+            <span className="text-blue-600 font-semibold"> ডেলিভারি হিসাব স্বয়ংক্রিয় করুন</span>, স্টক ট্র্যাক করুন এবং সেকেন্ডেই অর্ডার ম্যানেজ করুন।
           </motion.p>
 
           {/* CTA Buttons */}
@@ -76,14 +76,14 @@ export default function Hero() {
           >
             <a href="/signup" className="group w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 text-base font-bold text-white bg-gradient-to-r from-blue-600 to-indigo-600 rounded-xl hover:from-blue-700 hover:to-indigo-700 transition-all shadow-2xl shadow-blue-500/30 hover:shadow-blue-500/50 hover:-translate-y-1 duration-300 relative overflow-hidden">
               <span className="relative z-10 flex items-center">
-                Get Started Free
+                বিনামূল্যে শুরু করুন
                 <ArrowRight className="ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </span>
               <div className="absolute inset-0 bg-white/20 translate-x-full group-hover:translate-x-0 transition-transform duration-500 skew-x-12" />
             </a>
             <a href="#features" className="group w-full sm:w-auto inline-flex items-center justify-center px-8 py-4 text-base font-bold text-slate-700 bg-white border-2 border-slate-200 rounded-xl hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-all shadow-lg hover:shadow-xl active:scale-95 duration-300">
               <PlayCircle className="mr-2 w-5 h-5 text-blue-600 group-hover:scale-110 transition-transform" />
-              View Features
+              ফিচারস দেখুন
             </a>
           </motion.div>
 
@@ -95,9 +95,9 @@ export default function Hero() {
             className="flex flex-wrap items-center justify-center gap-8 mb-20 text-sm"
           >
             {[
-              { icon: Users, label: "1000+ Active Users", color: "blue" },
-              { icon: TrendingUp, label: "50K+ Orders Processed", color: "emerald" },
-              { icon: Zap, label: "60 Sec Setup", color: "purple" }
+              { icon: Users, label: "১০০০+ সক্রিয় ব্যবহারকারী", color: "blue" },
+              { icon: TrendingUp, label: "৫০,০০০+ প্রসেসড অর্ডার", color: "emerald" },
+              { icon: Zap, label: "৬০ সেকেন্ডে সেটআপ", color: "purple" }
             ].map((stat, i) => (
               <div key={i} className="flex items-center gap-2 text-slate-600 font-medium">
                 <div className={`p-2 rounded-lg bg-${stat.color}-50 text-${stat.color}-600`}>
@@ -131,7 +131,7 @@ export default function Hero() {
                     </div>
                     <div className="flex items-center gap-2 ml-4 px-3 py-1.5 bg-slate-100 rounded-lg">
                       <div className="w-3 h-3 text-slate-400">🔒</div>
-                      <span style={{color: "#667eea"}} className="text-xs font-semibold text-slate-600">ordersohoj.com/dashboard</span>
+                      <span style={{color: "#667eea"}} className="text-xs font-semibold text-slate-600">OrderShohoj.com/dashboard</span>
                     </div>
                   </div>
                   <div className="flex items-center gap-3">
@@ -206,3 +206,4 @@ export default function Hero() {
     </section>
   );
 }
+

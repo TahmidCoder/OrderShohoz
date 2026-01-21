@@ -6,27 +6,27 @@ import { Star, Quote } from "lucide-react";
 export default function Testimonials() {
   const testimonials = [
     {
-      name: "Rajib Ahmed",
-      role: "Owner, Fashion Boutique",
+      name: "রাজিব আহমেদ",
+      role: "স্বত্বাধিকারী, ফ্যাশন বুটিক",
       avatar: "RA",
       rating: 5,
-      text: "OrderSohoj transformed my business! I used to spend hours managing orders manually. Now everything is automated and my customers love the professional experience.",
+      text: "OrderLink আমার ব্যবসা বদলে দিয়েছে! আগে আমি ম্যানুয়ালি অর্ডার ম্যানেজ করতে ঘণ্টা ব্যয় করতাম। এখন সব কিছু অটোমেটেড এবং আমার কাস্টমাররা এই প্রফেশনাল অভিজ্ঞতা খুবই পছন্দ করছেন।",
       gradient: "from-blue-500 to-cyan-500"
     },
     {
-      name: "Fatima Khatun",
-      role: "CEO, Organic Foods BD",
+      name: "ফাতিমা খাতুন",
+      role: "সিইও, অর্গানিক ফুডস বিডি",
       avatar: "FK",
       rating: 5,
-      text: "The automatic delivery calculation feature saved me 30+ hours every month. The dashboard is so easy to use, even my team members learned it in minutes!",
+      text: "অটোমেটিক ডেলিভারি ক্যালকুলেশন ফিচারটি আমার প্রতি মাসে ৩০+ ঘণ্টা সময় বাঁচিয়েছে। ড্যাশবোর্ডটি ব্যবহার করা এত সহজ যে আমার টিম মেম্বাররা কয়েক মিনিটেই শিখে ফেলেছে!",
       gradient: "from-purple-500 to-pink-500"
     },
     {
-      name: "Karim Hassan",
-      role: "Founder, Tech Accessories",
+      name: "করিম হাসান",
+      role: "প্রতিষ্ঠাতা, টেক এক্সেসরিজ",
       avatar: "KH",
       rating: 5,
-      text: "Best investment for my business! The custom branding feature makes my order forms look incredibly professional. Sales increased by 40% in the first month.",
+      text: "আমার ব্যবসার জন্য সেরা ইনভেস্টমেন্ট! কাস্টম ব্র্যান্ডিং ফিচারের কারণে আমার অর্ডার ফর্মগুলো খুবই প্রফেশনাল দেখায়। প্রথম মাসেই সেলস ৪০% বেড়ে গেছে।",
       gradient: "from-emerald-500 to-teal-500"
     }
   ];
@@ -47,16 +47,16 @@ export default function Testimonials() {
           className="text-center mb-20"
         >
           <span className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200/50 text-purple-700 text-sm font-semibold mb-6">
-            Customer Stories
+            গ্রাহকদের গল্প
           </span>
           <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
-            <span className="text-slate-900">Loved by</span>{" "}
+            <span className="text-slate-900">পছন্দ করেছে</span>{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600">
-              1000+ Businesses
+              ১০০০+ ব্যবসা
             </span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            See what business owners across Bangladesh say about OrderSohoj
+            দেখুন বাংলাদেশের ব্যবসায়ীরা OrderLink সম্পর্কে কী বলছেন
           </p>
         </motion.div>
 
@@ -121,11 +121,12 @@ export default function Testimonials() {
         >
           <div className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200/50 rounded-full">
             <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-            <span className="font-bold text-slate-900">4.9/5</span>
-            <span className="text-slate-600">from 500+ reviews</span>
+            <span className="font-bold text-slate-900">৪.৯/৫</span>
+            <span className="text-slate-600">৫০০+ রিভিউ থেকে</span>
           </div>
         </motion.div>
       </div>
     </section>
   );
 }
+

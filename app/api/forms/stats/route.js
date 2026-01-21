@@ -15,15 +15,15 @@ export async function POST(req) {
     // Global counters on Form document
     const update = {};
     if (type === 'view') update.$inc = { views: 1 };
-    if (type === 'uniqueView') update.$inc = { uniqueViews: 1, views: 1 };
     if (type === 'click') update.$inc = { clicks: 1 };
 
-    await Form.findByIdAndUpdate(formId, update);
+    if (Object.keys(update).length > 0) {
+      await Form.findByIdAndUpdate(formId, update);
+    }
 
     // Daily counters on FormStat model
     const dailyUpdate = {};
     if (type === 'view') dailyUpdate.$inc = { views: 1 };
-    if (type === 'uniqueView') dailyUpdate.$inc = { uniqueViews: 1, views: 1 };
     if (type === 'click') dailyUpdate.$inc = { clicks: 1 };
 
     if (Object.keys(dailyUpdate).length > 0) {

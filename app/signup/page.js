@@ -1,13 +1,21 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
 import { Mail, Lock, User, ArrowRight, Loader } from "lucide-react";
 
 export default function SignupPage() {
+  const { data: session } = useSession();
   const router = useRouter();
+  
+  useEffect(() => {
+    if (session) {
+      router.push("/dashboard");
+    }
+  }, [session, router]);
   const [formData, setFormData] = useState({ name: "", email: "", password: "" });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
@@ -49,8 +57,8 @@ export default function SignupPage() {
         <div className="bg-white rounded-3xl shadow-2xl p-8 border border-slate-200">
           {/* Logo */}
           <div className="text-center mb-8">
-            <div className="w-16 h-16 bg-gradient-to-br from-indigo-600 to-purple-600 rounded-2xl flex items-center justify-center mx-auto mb-4 shadow-lg">
-              <span className="text-white font-bold text-2xl">OS</span>
+            <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
+              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mb-2">Create Account</h1>
             <p className="text-slate-600">Start managing orders smarter</p>
@@ -135,7 +143,7 @@ export default function SignupPage() {
                   required
                 />
               </div>
-              <p className="mt-2 text-[10px] text-slate-400 font-medium">This will be your unique URL: ordersohoj.com/shop-name</p>
+              <p className="mt-2 text-[10px] text-slate-400 font-medium">This will be your unique URL: OrderShohoj.com/shop-name</p>
             </div>
 
             <button
@@ -176,3 +184,4 @@ export default function SignupPage() {
     </div>
   );
 }
+

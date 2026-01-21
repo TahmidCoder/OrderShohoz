@@ -7,12 +7,15 @@ import { User, Mail, Lock, Save, LogOut, Palette, Building2, Image as ImageIcon,
 import { compressImage } from "@/lib/compressImage";
 import { toast } from "sonner";
 
+import { hasFeatureAccess } from "@/lib/planRestrictions";
+
 export default function SettingsPage() {
   const { data: session, update } = useSession();
   const [loading, setLoading] = useState(false);
   const [uploading, setUploading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isPro, setIsPro] = useState(false);
+  const [userPlan, setUserPlan] = useState('free');
+  
   const [updateData, setUpdateData] = useState({
     name: '',
     shopName: '',
@@ -32,7 +35,8 @@ export default function SettingsPage() {
     setIsMounted(true);
     const { getUserData } = require('@/lib/userStorage');
     const localData = getUserData();
-    setIsPro(localData?.plan === 'pro' || session?.user?.plan === 'pro');
+    // Prioritize local storage plan, fallback to session
+    setUserPlan(localData?.plan || session?.user?.plan || 'free');
 
     if (localData) {
       setUpdateData(prev => ({ 
@@ -62,6 +66,8 @@ export default function SettingsPage() {
         }
     }
   }, [session]);
+
+  const isPro = userPlan === 'pro'; // Keep isPro for generic UI elements but use hasFeatureAccess for features
 
   const handleUpdateProfile = async (e) => {
     e.preventDefault();
@@ -223,9 +229,9 @@ export default function SettingsPage() {
         <motion.div
            initial={{ opacity: 0, y: 20 }}
            animate={{ opacity: 1, y: 0 }}
-           className={`bg-white rounded-[2.5rem] p-8 md:p-10 border shadow-sm relative overflow-hidden ${(isMounted && isPro) ? 'border-slate-100' : 'border-slate-200 opacity-80'}`}
+           className={`bg-white rounded-[2.5rem] p-8 md:p-10 border shadow-sm relative overflow-hidden ${(isMounted && hasFeatureAccess(userPlan, 'customBranding')) ? 'border-slate-100' : 'border-slate-200 opacity-80'}`}
         >
-          {isMounted && !isPro && (
+          {isMounted && !hasFeatureAccess(userPlan, 'customBranding') && (
             <div className="absolute inset-0 bg-white/60 backdrop-blur-[2px] z-10 flex flex-col items-center justify-center p-6 text-center">
                <div className="w-16 h-16 bg-blue-50 rounded-2xl flex items-center justify-center mb-4">
                   <Palette className="w-8 h-8 text-blue-600" />
@@ -246,7 +252,7 @@ export default function SettingsPage() {
                 </h2>
                 <p className="text-slate-400 font-bold text-xs uppercase tracking-widest mt-1">Make the checkout experience yours</p>
              </div>
-             {isPro && (
+             {hasFeatureAccess(userPlan, 'customBranding') && (
                <button 
                   onClick={handleUpdateBranding} 
                   disabled={loading}
@@ -375,7 +381,7 @@ export default function SettingsPage() {
                       placeholder="my-shop-name"
                    />
                 </div>
-                 <p className="text-[10px] text-slate-400 mt-2 ml-1 font-medium">Your public URL: ordersohoj.com/<span className="text-blue-600 font-bold">{updateData.shopName || 'shop-name'}</span>/order/...</p>
+                 <p className="text-[10px] text-slate-400 mt-2 ml-1 font-medium">Your public URL: OrderShohoj.com/<span className="text-blue-600 font-bold">{updateData.shopName || 'shop-name'}</span>/order/...</p>
              </div>
              <div>
                 <label className="text-xs font-black text-slate-900 uppercase tracking-widest ml-1 mb-2 block">Stock Alert Threshold</label>
@@ -436,3 +442,4 @@ export default function SettingsPage() {
     </div>
   );
 }
+

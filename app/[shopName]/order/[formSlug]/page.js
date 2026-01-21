@@ -58,6 +58,27 @@ export default async function OrderPage({ params }) {
     );
   }
 
+  // Check if form is disabled
+  if (form.isEnabled === false) {
+    const { AlertCircle } = await import('lucide-react');
+    return (
+      <div className="min-h-screen bg-gradient-to-br from-slate-50 to-slate-100 flex items-center justify-center p-4">
+        <div className="max-w-md w-full bg-white rounded-3xl p-10 text-center shadow-2xl border border-slate-200">
+          <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
+            <AlertCircle className="w-10 h-10 text-red-600" />
+          </div>
+          <h1 className="text-3xl font-black text-slate-900 mb-4">Form Temporarily Disabled</h1>
+          <p className="text-slate-600 mb-6">
+            This order form is currently not accepting new orders. Please check back later or contact the merchant directly.
+          </p>
+          <p className="text-sm text-slate-500">
+            If you're the owner, please check your subscription status.
+          </p>
+        </div>
+      </div>
+    );
+  }
+
   // Convert MongoDB documents to plain objects
   const formData = JSON.parse(JSON.stringify(form));
   const userData = JSON.parse(JSON.stringify(user));

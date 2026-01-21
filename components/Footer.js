@@ -6,10 +6,10 @@ import { LayoutDashboard, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
 
 export default function Footer() {
   const footerLinks = {
-    Product: ["Features", "Pricing", "Security", "Roadmap"],
-    Company: ["About", "Blog", "Careers", "Contact"],
-    Resources: ["Documentation", "Help Center", "Community", "Status"],
-    Legal: ["Privacy", "Terms", "Cookie Policy", "Licenses"]
+    Product: ["ফিচারস", "প্রাইসিং", "সিকিউরিটি", "রোডম্যাপ"],
+    Company: ["আমাদের সম্পর্কে", "ব্লগ", "ক্যারিয়ার", "যোগাযোগ"],
+    Resources: ["ডকুমেন্টেশন", "হেল্প সেন্টার", "কমিউনিটি", "স্ট্যাটাস"],
+    Legal: ["গোপনীয়তা", "শর্তাবলী", "কুকিজ পলিসি", "লাইসেন্স"]
   };
 
   return (
@@ -28,15 +28,15 @@ export default function Footer() {
           className="mb-16 text-center"
         >
           <div className="max-w-3xl mx-auto bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-3xl p-12 shadow-2xl">
-            <h3 className="text-3xl md:text-4xl font-bold mb-4">Ready to get started?</h3>
-            <p className="text-lg text-blue-100 mb-8">Join 1000+ businesses already using OrderSohoj</p>
+            <h3 className="text-3xl md:text-4xl font-bold mb-4">শুরু করতে প্রস্তুত?</h3>
+            <p className="text-lg text-blue-100 mb-8">১০০০+ ব্যবসায়ীদের সাথে যোগ দিন যারা ইতোমধ্যে OrderShohoj ব্যবহার করছেন</p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center">
               <a href="/signup" className="group px-8 py-4 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 inline-flex items-center justify-center">
-                Start Free Trial
+                ফ্রি ট্রায়াল শুরু করুন
                 <ArrowRight className="inline-block ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
               </a>
               <button className="px-8 py-4 bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white font-bold rounded-xl hover:bg-white/20 transition-all">
-                Schedule Demo
+                ডেমো শিডিউল করুন
               </button>
             </div>
           </div>
@@ -47,18 +47,18 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="col-span-2">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 bg-gradient-to-br from-blue-600 to-indigo-600 rounded-xl flex items-center justify-center shadow-lg">
-                <LayoutDashboard className="w-7 h-7 text-white" />
+              <div className="w-12 h-12 relative rounded-xl overflow-hidden shadow-lg">
+                <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
               </div>
-              <span className="font-bold text-2xl tracking-tight">OrderSohoj</span>
+              <span className="font-bold text-2xl tracking-tight">OrderShohoj</span>
             </div>
             <p className="text-slate-400 mb-6 leading-relaxed">
-              The all-in-one order management platform for Bangladeshi small businesses.
+              বাংলাদেশি ছোট ব্যবসার জন্য একটি অল-ইন-ওয়ান অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম।
             </p>
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
                 <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">support@ordersohoj.com</span>
+                <span className="text-sm">support@OrderShohoj.com</span>
               </div>
               <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
                 <Phone className="w-5 h-5 group-hover:scale-110 transition-transform" />
@@ -96,7 +96,7 @@ export default function Footer() {
         <div className="pt-8 border-t border-slate-700/50">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-slate-400 text-sm">
-              &copy; {new Date().getFullYear()} OrderSohoj. All rights reserved. Made with 💙 in Bangladesh
+              &copy; {new Date().getFullYear()} OrderShohoj. সর্বস্বত্ব সংরক্ষিত। বাংলাদেশে 💙 দিয়ে তৈরি
             </p>
             
             {/* Social Icons */}
@@ -120,3 +120,4 @@ export default function Footer() {
     </footer>
   );
 }
+

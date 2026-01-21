@@ -9,33 +9,33 @@ export default function FAQ() {
 
   const faqs = [
     {
-      question: "How quickly can I set up OrderSohoj?",
-      answer: "You can be up and running in just 60 seconds! Simply sign up, add your products, and your custom order form will be ready to share with customers.",
+      question: "আমি কত দ্রুত OrderLink সেটআপ করতে পারি?",
+      answer: "মাত্র ৬০ সেকেন্ডেই আপনি শুরু করতে পারেন! শুধু সাইন আপ করুন, আপনার প্রোডাক্ট যোগ করুন, এবং আপনার কাস্টম অর্ডার ফর্ম কাস্টমারদের সাথে শেয়ার করার জন্য তৈরি হয়ে যাবে।",
       gradient: "from-blue-500 to-cyan-500"
     },
     {
-      question: "Do I need technical knowledge to use OrderSohoj?",
-      answer: "Not at all! OrderSohoj is designed to be incredibly user-friendly. If you can use Facebook, you can use OrderSohoj. No coding or technical skills required.",
+      question: "OrderLink ব্যবহার করার জন্য কি টেকনিক্যাল জ্ঞান প্রয়োজন?",
+      answer: "একদমই না! OrderLink এমনভাবে ডিজাইন করা হয়েছে যেন সবাই সহজে ব্যবহার করতে পারে। আপনি যদি ফেসবুক ব্যবহার করতে পারেন, তবে OrderLink-ও ব্যবহার করতে পারবেন। কোনো কোডিং বা টেকনিক্যাল দক্ষতার প্রয়োজন নেই।",
       gradient: "from-purple-500 to-pink-500"
     },
     {
-      question: "Can I customize the order forms with my brand?",
-      answer: "Yes! Pro plan users get full branding control - add your logo, choose your colors, and customize invoices to match your brand perfectly.",
+      question: "আমি কি আমার ব্র্যান্ড অনুযায়ী অর্ডার ফর্ম কাস্টমাইজ করতে পারি?",
+      answer: "হ্যাঁ! প্রো প্ল্যান ব্যবহারকারীরা সম্পূর্ণ ব্র্যান্ডিং নিয়ন্ত্রণ পান - আপনার লোগো যোগ করুন, কালার নির্বাচন করুন এবং আপনার ব্র্যান্ডের সাথে মিল রেখে ইনভয়েস কাস্টমাইজ করুন।",
       gradient: "from-emerald-500 to-teal-500"
     },
     {
-      question: "How does the automatic delivery calculation work?",
-      answer: "OrderSohoj intelligently calculates delivery charges based on your customer's location and order weight. You set the rules once, and it handles everything automatically.",
+      question: "অটোমেটিক ডেলিভারি ক্যালকুলেশন কীভাবে কাজ করে?",
+      answer: "OrderLink আপনার কাস্টমারের লোকেশন এবং অর্ডারের ওজনের ওপর ভিত্তি করে ডেলিভারি চার্জ স্মার্টলি হিসাব করে। আপনি একবার নিয়ম সেট করে দিন, বাকি সব কাজ অটোমেটিক হবে।",
       gradient: "from-orange-500 to-red-500"
     },
     {
-      question: "Is my business data secure?",
-      answer: "Absolutely! We use bank-level encryption to protect your data. Your information is stored securely and never shared with third parties. We're compliant with international security standards.",
+      question: "আমার ব্যবসার তথ্য কি নিরাপদ?",
+      answer: "অবশ্যই! আমরা আপনার তথ্য সুরক্ষিত রাখতে ব্যাংক-লেভেল এনক্রিপশন ব্যবহার করি। আপনার তথ্য নিরাপদে সংরক্ষিত থাকে এবং কখনো তৃতীয় পক্ষের সাথে শেয়ার করা হয় না। আমরা আন্তর্জাতিক নিরাপত্তা মান মেনে চলি।",
       gradient: "from-indigo-500 to-blue-600"
     },
     {
-      question: "Can I try OrderSohoj before upgrading?",
-      answer: "Yes! Start with our Free plan (no credit card required) and try up to 50 orders per month. Upgrade to Pro anytime as your business grows.",
+      question: "আপগ্রেড করার আগে আমি কি OrderLink ট্রায়াল দিতে পারি?",
+      answer: "হ্যাঁ! আমাদের ফ্রি প্ল্যান দিয়ে শুরু করুন (কোনো ক্রেডিট কার্ডের প্রয়োজন নেই) এবং প্রতি মাসে ৫০টি পর্যন্ত অর্ডার ম্যানেজ করুন। আপনার ব্যবসা বাড়ার সাথে সাথে যেকোনো সময় প্রো প্ল্যানে আপগ্রেড করুন।",
       gradient: "from-pink-500 to-rose-500"
     }
   ];
@@ -59,13 +59,13 @@ export default function FAQ() {
             FAQ
           </span>
           <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
-            <span className="text-slate-900">Frequently Asked</span>{" "}
+            <span className="text-slate-900">সচরাচর জিজ্ঞাসিত</span>{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600">
-              Questions
+              প্রশ্নাবলী
             </span>
           </h2>
           <p className="text-xl text-slate-600">
-            Everything you need to know about OrderSohoj
+            OrderLink সম্পর্কে আপনার যা জানা প্রয়োজন
           </p>
         </motion.div>
 
@@ -148,9 +148,9 @@ export default function FAQ() {
           transition={{ delay: 0.7, duration: 0.6 }}
           className="mt-16 text-center"
         >
-          <p className="text-slate-600 mb-4 font-medium">Still have questions?</p>
+          <p className="text-slate-600 mb-4 font-medium">আরও প্রশ্ন আছে?</p>
           <button className="group inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-indigo-600 to-purple-600 text-white font-bold rounded-xl shadow-lg shadow-indigo-500/30 hover:shadow-indigo-500/50 hover:-translate-y-1 transition-all duration-300">
-            Contact Support
+            সাপোর্টে যোগাযোগ করুন
             <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
               <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M17 8l4 4m0 0l-4 4m4-4H3" />
             </svg>
@@ -160,3 +160,4 @@ export default function FAQ() {
     </section>
   );
 }
+

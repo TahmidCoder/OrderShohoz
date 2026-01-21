@@ -11,7 +11,7 @@ export async function GET() {
     const cookieStore = await cookies();
     const token = cookieStore.get('admin_token');
 
-    if (!token || token.value !== 'ordersohoj_admin_verified') {
+    if (!token || token.value !== 'OrderLink_admin_verified') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -51,7 +51,7 @@ export async function PUT(req) {
     const cookieStore = await cookies();
     const token = cookieStore.get('admin_token');
 
-    if (!token || token.value !== 'ordersohoj_admin_verified') {
+    if (!token || token.value !== 'OrderLink_admin_verified') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -87,3 +87,4 @@ export async function PUT(req) {
     return NextResponse.json({ error: 'Failed to update user' }, { status: 500 });
   }
 }
+

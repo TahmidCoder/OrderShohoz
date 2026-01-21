@@ -23,7 +23,7 @@ export async function POST(req) {
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         { 
-          folder: 'ordersohoj/products',
+          folder: 'OrderLink/products',
           transformation: [
             { width: 1200, crop: "limit" },
             { quality: "auto" },
@@ -44,3 +44,4 @@ export async function POST(req) {
     return NextResponse.json({ error: 'Upload failed' }, { status: 500 });
   }
 }
+

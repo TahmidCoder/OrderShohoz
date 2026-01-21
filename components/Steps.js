@@ -7,22 +7,22 @@ export default function Steps() {
   const steps = [
     {
       icon: UserPlus,
-      title: "Create your account",
-      desc: "Sign up in seconds and verify your business identity.",
+      title: "অ্যাকাউন্ট তৈরি করুন",
+      desc: "মুহূর্তেই সাইন আপ করুন এবং আপনার ব্যবসার পরিচয় ভেরিফাই করুন।",
       color: "blue",
       gradient: "from-blue-500 to-cyan-500"
     },
     {
       icon: PackagePlus,
-      title: "Add products & forms",
-      desc: "Upload inventory and customize your order forms.",
+      title: "প্রোডাক্ট এবং ফর্ম যোগ করুন",
+      desc: "ইনভেন্টরি আপলোড করুন এবং আপনার অর্ডার ফর্ম কাস্টমাইজ করুন।",
       color: "indigo",
       gradient: "from-indigo-500 to-purple-500"
     },
     {
       icon: Zap,
-      title: "Manage orders instantly",
-      desc: "Receive orders and track delivery status in real-time.",
+      title: "তাৎক্ষণিকভাবে অর্ডার ম্যানেজ করুন",
+      desc: "অর্ডার রিসিভ করুন এবং রিয়েল-টাইমে ডেলিভারি স্ট্যাটাস ট্র্যাক করুন।",
       color: "emerald",
       gradient: "from-emerald-500 to-teal-500"
     },
@@ -44,13 +44,13 @@ export default function Steps() {
           className="text-center mb-20"
         >
           <span className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200/50 text-blue-700 text-sm font-semibold mb-6">
-            Simple Process
+            সহজ প্রক্রিয়া
           </span>
           <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight text-slate-900 mb-6">
-            Get Started in <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">3 Easy Steps</span>
+            শুরু করুন <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">৩টি সহজ ধাপে</span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Start managing your business professionally in minutes, not hours.
+            আপনার ব্যবসা পেশাদারভাবে ম্যানেজ করুন কয়েক মিনিটেই।
           </p>
         </motion.div>
 
@@ -112,7 +112,7 @@ export default function Steps() {
           className="text-center mt-16"
         >
           <button className="group inline-flex items-center gap-2 px-8 py-4 bg-gradient-to-r from-blue-600 to-indigo-600 text-white font-bold rounded-xl shadow-lg shadow-blue-500/30 hover:shadow-blue-500/50 hover:-translate-y-1 transition-all duration-300">
-            Start Your Journey
+            আপনার যাত্রা শুরু করুন
             <ArrowRight className="w-5 h-5 group-hover:translate-x-1 transition-transform" />
           </button>
         </motion.div>

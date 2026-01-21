@@ -7,6 +7,7 @@ import { useRouter } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
 import { compressImage } from "@/lib/compressImage";
+import ProFeatureLock from "@/components/ProFeatureLock";
 import { 
   DndContext, 
   closestCenter,
@@ -58,6 +59,7 @@ const FIELD_TYPES = [
   { type: 'dropdown', label: 'Dropdown', icon: List },
   { type: 'checkbox', label: 'Checkbox', icon: CheckSquare },
   { type: 'quantity', label: 'Quantity', icon: Calculator },
+  { type: 'number',label:'Number of Product',icon:Truck}
 ];
 
 function SortableField({ field, index, updateField, removeField }) {
@@ -121,27 +123,13 @@ function SortableField({ field, index, updateField, removeField }) {
                   </label>
                 </div>
              </div>
-             <div>
-                <label className="text-xs font-semibold text-slate-500 uppercase">Show on Invoice</label>
-                <div className="mt-2">
-                   <label className="inline-flex items-center cursor-pointer">
-                      <input 
-                        type="checkbox" 
-                        checked={field.includeInInvoice !== false} 
-                        onChange={(e) => updateField(index, { includeInInvoice: e.target.checked })}
-                        className="sr-only peer" 
-                      />
-                      <div className="relative w-11 h-6 bg-slate-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-green-300 rounded-full peer peer-checked:after:translate-x-full rtl:peer-checked:after:-translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:start-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-green-500"></div>
-                  </label>
-                </div>
-             </div>
           </div>
 
           <div className="flex items-center gap-2 text-xs text-slate-400 bg-white px-2 py-1 rounded border border-slate-100 w-fit">
              <span>Type: {field.type.toUpperCase()}</span>
           </div>
 
-          {(field.type === 'dropdown' || field.type === 'checkbox') && (
+          {(field.type === 'dropdown' || field.type === 'checkbox' || field.type === 'quantity') && (
             <div className="bg-white p-3 rounded-lg border border-slate-200">
                <label className="text-xs font-semibold text-slate-500 uppercase block mb-2">Options</label>
                <div className="space-y-2 mb-2">
@@ -176,6 +164,10 @@ function SortableField({ field, index, updateField, removeField }) {
   );
 }
 
+import { hasFeatureAccess, getMaxImages, getMaxForms } from "@/lib/planRestrictions";
+
+// ... imports remain same ...
+
 export default function CreateFormPage() {
   const { data: session } = useSession();
   const router = useRouter();
@@ -183,20 +175,25 @@ export default function CreateFormPage() {
   const [activeId, setActiveId] = useState(null);
   const [uploading, setUploading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
-  const [isPro, setIsPro] = useState(false);
+  const [userPlan, setUserPlan] = useState('free');
 
   useEffect(() => {
     setIsMounted(true);
     const data = getUserData();
-    setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+    // Prioritize local storage plan, fallback to session
+    const plan = data?.plan || session?.user?.plan || 'free';
+    setUserPlan(plan);
   }, [session]);
+  
+  const isPro = userPlan === 'pro'; // Helper for quick checks, but use helpers for logic
 
   const [formData, setFormData] = useState({
     title: '',
     fields: [
       { id: 'name-field', type: 'name', label: 'Customer Name', required: true, order: 0 },
       { id: 'phone-field', type: 'phone', label: 'Mobile Number', required: true, order: 1 },
-      { id: 'address-field', type: 'address', label: 'Full Address', required: true, order: 2 }
+      { id: 'address-field', type: 'address', label: 'Full Address', required: true, order: 2 },
+      { id: 'product-field', type: 'product', label: 'Number of Product', required: true, order: 3 }
     ],
     price: 0,
     productName: '',
@@ -258,7 +255,6 @@ export default function CreateFormPage() {
       required: true,
       options: fieldType.type === 'quantity' ? ['1', '2', '3', '4', '5'] : [],
       pendingOption: '',
-      includeInInvoice: true,
       order: formData.fields.length
     };
     setFormData({ ...formData, fields: [...formData.fields, newField] });
@@ -278,39 +274,49 @@ export default function CreateFormPage() {
   };
 
   const handleImageUpload = async (e) => {
-    const file = e.target.files[0];
-    if (!file) return;
+    const files = Array.from(e.target.files);
+    if (files.length === 0) return;
 
-    if (formData.images.length >= (isPro ? 10 : 1)) {
-        toast.error(isPro ? "You have reached the 10 image limit." : "Free users can only upload 1 image. Upgrade to Pro for more.");
+    const limit = getMaxImages(userPlan);
+    const availableSlots = limit - formData.images.length;
+
+    if (availableSlots <= 0) {
+        toast.error(`You have reached the limit of ${limit} images. ${userPlan === 'free' ? 'Upgrade to Pro for more.' : ''}`);
         return;
+    }
+
+    const filesToUpload = files.slice(0, availableSlots);
+    if (files.length > availableSlots) {
+        toast.info(`Only ${availableSlots} images can be added. Others were skipped.`);
     }
 
     setUploading(true);
     
-    // Compress image before upload
-    let uploadFile = file;
     try {
-      uploadFile = await compressImage(file, { maxWidth: 1200, quality: 0.7 });
-    } catch (err) {
-      console.error('Compression failed, using original', err);
-    }
+      for (const file of filesToUpload) {
+        // Compress image before upload
+        let uploadFile = file;
+        try {
+          uploadFile = await compressImage(file, { maxWidth: 1200, quality: 0.7 });
+        } catch (err) {
+          console.error('Compression failed, using original', err);
+        }
 
-    const data = new FormData();
-    data.append('file', uploadFile);
+        const data = new FormData();
+        data.append('file', uploadFile);
 
-    try {
-      const res = await fetch('/api/upload', {
-        method: 'POST',
-        body: data
-      });
-      const json = await res.json();
-      if (res.ok) {
-        setFormData(prev => ({ ...prev, images: [...prev.images, json.url] }));
-        toast.success('Image uploaded');
-      } else {
-        toast.error(json.error || 'Upload failed');
+        const res = await fetch('/api/upload', {
+          method: 'POST',
+          body: data
+        });
+        const json = await res.json();
+        if (res.ok) {
+          setFormData(prev => ({ ...prev, images: [...prev.images, json.url] }));
+        } else {
+          toast.error(json.error || 'Upload failed');
+        }
       }
+      toast.success(`${filesToUpload.length} image(s) uploaded`);
     } catch (error) {
       toast.error('Upload failed');
     } finally {
@@ -343,12 +349,13 @@ export default function CreateFormPage() {
     }
 
     // Check plan limits
-    if (!isPro) {
+    const maxForms = getMaxForms(userPlan);
+    if (userPlan === 'free') {
       try {
         const res = await fetch('/api/forms');
         const data = await res.json();
-        if (data.forms && data.forms.length >= 1) {
-          toast.error('Free plan is limited to 1 form. Please upgrade to Pro for more.');
+        if (data.forms && data.forms.length >= maxForms) {
+          toast.error(`You have reached the limit of ${maxForms} forms. Please upgrade to Pro for unlimited forms.`);
           router.push('/dashboard/upgrade');
           return;
         }
@@ -455,7 +462,7 @@ export default function CreateFormPage() {
              <div className="flex items-center justify-between mb-4">
                <h3 className="font-bold text-slate-900">Product Images</h3>
                <span className="text-xs font-medium text-slate-500">
-                 {formData.images.length} / {!isMounted ? '...' : (isPro ? 10 : 1)}
+                 {formData.images.length} / {!isMounted ? '...' : getMaxImages(userPlan)}
                </span>
              </div>
              
@@ -473,7 +480,7 @@ export default function CreateFormPage() {
                 ))}
                 
                  {/* Upload Button */}
-                 {formData.images.length < (!isMounted ? 1 : (isPro ? 10 : 1)) && (
+                 {formData.images.length < (!isMounted ? 1 : getMaxImages(userPlan)) && (
                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500">
                       {uploading ? <Loader className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6 mb-1" />}
                       <span className="text-xs font-bold">Upload</span>
@@ -529,7 +536,7 @@ export default function CreateFormPage() {
                <div className="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 gap-3">
                  {FIELD_TYPES.map((ft) => (
                    <button
-                     key={ft.type}
+                     key={ft.label}
                      onClick={() => addField(ft)}
                      className="flex flex-col items-center justify-center gap-2 p-3 bg-white border border-slate-200 rounded-xl hover:border-blue-500 hover:bg-blue-50 transition-all text-sm font-medium text-slate-600 hover:text-blue-700 group"
                    >
@@ -561,29 +568,35 @@ export default function CreateFormPage() {
           </div>
 
           {/* Stock Management */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-             <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-               <Package className="w-5 h-5 text-slate-600" /> Stock Management
-             </h3>
-             <div className="space-y-4">
-                <div>
-                  <label className="text-xs font-semibold text-slate-500 uppercase">Current Stock Level</label>
-                  <div className="relative mt-1">
-                    <input 
-                      type="number"
-                      placeholder="Unlimited"
-                      value={formData.settings.stockLimit === null ? '' : formData.settings.stockLimit}
-                      onChange={(e) => setFormData({
-                         ...formData, 
-                         settings: { ...formData.settings, stockLimit: e.target.value === '' ? null : Number(e.target.value) }
-                      })}
-                      className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-bold"
-                    />
+          <ProFeatureLock
+            isPro={hasFeatureAccess(userPlan, 'stockManagement')}
+            featureName="Stock Management"
+            description="Track and manage product inventory with automated updates"
+          >
+            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
+               <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
+                 <Package className="w-5 h-5 text-slate-600" /> Stock Management
+               </h3>
+               <div className="space-y-4">
+                  <div>
+                    <label className="text-xs font-semibold text-slate-500 uppercase">Current Stock Level</label>
+                    <div className="relative mt-1">
+                      <input 
+                        type="number"
+                        placeholder="Unlimited"
+                        value={formData.settings.stockLimit === null ? '' : formData.settings.stockLimit}
+                        onChange={(e) => setFormData({
+                           ...formData, 
+                           settings: { ...formData.settings, stockLimit: e.target.value === '' ? null : Number(e.target.value) }
+                        })}
+                        className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-bold"
+                      />
+                    </div>
+                    <p className="text-[10px] text-slate-400 mt-2">Decreases automatically with each order.</p>
                   </div>
-                  <p className="text-[10px] text-slate-400 mt-2">Decreases automatically with each order.</p>
-                </div>
-             </div>
-          </div>
+               </div>
+            </div>
+          </ProFeatureLock>
 
           {/* Delivery Charges */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
@@ -628,8 +641,9 @@ export default function CreateFormPage() {
                 {/* Payment Methods */}
                 <div className="border-b border-slate-100 pb-4">
                   <h4 className="text-sm font-bold text-slate-700 mb-2">Payment Methods</h4>
-                  <div className="space-y-2">
-                    {['bkash', 'nogod', 'rocket'].map(pm => (
+                  <div className="space-y-4">
+                      <div className="space-y-2">
+                        {['bkash', 'nogod', 'rocket'].map(pm => (
                       <div key={pm} className="bg-slate-50 p-2 rounded-lg">
                         <label className="flex items-center gap-2 cursor-pointer mb-2">
                            <input 
@@ -686,6 +700,7 @@ export default function CreateFormPage() {
                         )}
                       </div>
                     ))}
+                    </div>
                     <label className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
                        <input 
                          type="checkbox" 
@@ -726,40 +741,41 @@ export default function CreateFormPage() {
                       </div>
                    </label>
 
-                   <label className="flex items-center justify-between cursor-pointer">
-                       <div className="flex flex-col">
-                           <span className="text-sm font-medium text-slate-700">Single Order Mode</span>
-                           <span className="text-[10px] text-slate-400">Limit 1 pending order per customer</span>
-                       </div>
-                       <div className="relative inline-flex items-center cursor-pointer">
-                         <input 
-                           type="checkbox" 
-                           checked={formData.settings.singleOrderMode?.enabled} 
-                           onChange={(e) => setFormData({
-                              ...formData, 
-                              settings: { ...formData.settings, singleOrderMode: { enabled: e.target.checked } }
-                           })}
-                           className="sr-only peer" 
-                         />
-                         <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-                       </div>
-                   </label>
+                       <label className="flex items-center justify-between cursor-pointer">
+                           <div className="flex flex-col">
+                               <span className="text-sm font-medium text-slate-700">Single Order Mode</span>
+                               <span className="text-[10px] text-slate-400">Limit 1 pending order per customer</span>
+                           </div>
+                           <div className="relative inline-flex items-center cursor-pointer">
+                             <input 
+                               type="checkbox" 
+                               checked={formData.settings.singleOrderMode?.enabled} 
+                               onChange={(e) => setFormData({
+                                  ...formData, 
+                                  settings: { ...formData.settings, singleOrderMode: { enabled: e.target.checked } }
+                               })}
+                               className="sr-only peer" 
+                             />
+                             <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
+                           </div>
+                       </label>
 
-                   <label className="flex items-center justify-between cursor-pointer">
-                      <span className="text-sm font-medium text-slate-700">WhatsApp Button</span>
-                      <div className="relative inline-flex items-center cursor-pointer">
-                        <input 
-                          type="checkbox" 
-                          checked={formData.settings.whatsapp.enabled}
-                          onChange={(e) => setFormData({
-                             ...formData, 
-                             settings: { ...formData.settings, whatsapp: { ...formData.settings.whatsapp, enabled: e.target.checked } }
-                          })}
-                          className="sr-only peer" 
-                        />
-                        <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
-                      </div>
-                   </label>
+                       <label className="flex items-center justify-between cursor-pointer">
+                          <span className="text-sm font-medium text-slate-700">WhatsApp Button</span>
+                          <div className="relative inline-flex items-center cursor-pointer">
+                            <input 
+                              type="checkbox" 
+                              checked={formData.settings.whatsapp.enabled}
+                              onChange={(e) => setFormData({
+                                 ...formData, 
+                                 settings: { ...formData.settings, whatsapp: { ...formData.settings.whatsapp, enabled: e.target.checked } }
+                              })}
+                              className="sr-only peer" 
+                            />
+                            <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-green-500"></div>
+                          </div>
+                       </label>
+                   
                    {formData.settings.whatsapp.enabled && (
                       <input 
                         type="text"

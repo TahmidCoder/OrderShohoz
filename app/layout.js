@@ -10,8 +10,11 @@ const outfit = Outfit({
 });
 
 export const metadata = {
-  title: "OrderSohoj - Manage Orders Faster & Simpler",
-  description: "The all-in-one order management platform for Bangladeshi small businesses",
+  title: "OrderShohoj - Smart Order Management for Small Businesses",
+  description: "Simplify your order workflow with OrderShohoj. The all-in-one platform for Bangladeshi small businesses to manage orders, forms, and growth.",
+  icons: {
+    icon: '/logo.jpg',
+  }
 };
 
 import { Toaster } from 'sonner';

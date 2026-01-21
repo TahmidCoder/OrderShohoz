@@ -7,7 +7,7 @@ export async function POST(req) {
 
     if (password === 'tahmid') {
       const cookieStore = await cookies();
-      cookieStore.set('admin_token', 'ordersohoj_admin_verified', { 
+      cookieStore.set('admin_token', 'OrderLink_admin_verified', { 
         httpOnly: true, 
         secure: process.env.NODE_ENV === 'production',
         sameSite: 'strict',
@@ -21,3 +21,4 @@ export async function POST(req) {
     return NextResponse.json({ error: 'System error' }, { status: 500 });
   }
 }
+

@@ -3,6 +3,7 @@
 import { useState, useEffect } from "react";
 import { useSession } from "next-auth/react";
 import { motion, AnimatePresence } from "framer-motion";
+import OrderLimitWarning from '@/components/OrderLimitWarning';
 import { 
   Package, 
   CheckCircle, 
@@ -34,6 +35,7 @@ import {
   Bar,
   Cell
 } from 'recharts';
+import { hasFeatureAccess, getMaxOrders, canViewAnalytics } from "@/lib/planRestrictions";
 
 const SkeletonCard = () => (
     <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm animate-pulse h-32 overflow-hidden">
@@ -80,13 +82,12 @@ export default function DashboardPage() {
     revenue: 0,
     clicks: 0,
     views: 0,
-    uniqueViews: 0,
+    uniqueCustomers: null,
     todaysStats: {
         orders: 0,
         revenue: 0,
         views: 0,
-        clicks: 0,
-        uniqueViews: 0
+        clicks: 0
     },
     chartData: [],
     busiestDay: { date: 'N/A', count: 0 },
@@ -97,16 +98,21 @@ export default function DashboardPage() {
   const [selectedForm, setSelectedForm] = useState("all"); // Default to 'all' explicitly
   const [loading, setLoading] = useState(true);
   const [userData, setUserData] = useState(null);
+  const [userPlan, setUserPlan] = useState('free');
 
   useEffect(() => {
     const { getUserData } = require('@/lib/userStorage');
-    setUserData(getUserData());
+    const data = getUserData();
+    setUserData(data);
+    setUserPlan(data?.plan || session?.user?.plan || 'free');
 
     const interval = setInterval(() => {
-        setUserData(getUserData());
+        const updatedData = getUserData();
+        setUserData(updatedData);
+        setUserPlan(updatedData?.plan || session?.user?.plan || 'free');
     }, 2000);
     return () => clearInterval(interval);
-  }, []);
+  }, [session]);
 
   const fetchDashboardData = async (forceRefresh = false) => {
     setLoading(true);
@@ -160,7 +166,10 @@ export default function DashboardPage() {
       fetchDashboardData(true);
   };
 
-  const statCards = [
+  // Free plan: Basic stats only (Income, Orders)
+  // Pro plan: Advanced analytics (Income, Visitors, Conversion, Orders)
+  const showAnalytics = canViewAnalytics(userPlan);
+  const statCards = showAnalytics ? [
     {
       label: "Total Income",
       sublabel: "Delivered Only",
@@ -171,22 +180,61 @@ export default function DashboardPage() {
     },
     {
       label: "Total Visitors",
-      sublabel: "All Views",
+      sublabel: "Total Views",
       value: stats.views || 0,
       icon: TrendingUp,
       color: "blue",
-      trend: stats.todaysStats?.views > 0 ? `+${stats.todaysStats.views} today` : null
+      trend: stats.todaysStats?.views > 0 ? `+${stats.todaysStats.views} today` : null,
+      proBadge: true
     },
     {
-      label: "Conversion Rate",
-      sublabel: "Orders / Unique Visitors",
-      value: (stats.uniqueViews > 0) 
-        ? `${((stats.total / stats.uniqueViews) * 100).toFixed(1)}%` 
-        : (stats.views > 0 
-            ? `${((stats.total / stats.views) * 100).toFixed(1)}%` // Fallback to views if no unique views tracked yet
-            : "0%"),
+      label: "Unique Customers",
+      sublabel: "Different Buyers",
+      value: stats.uniqueCustomers !== null ? stats.uniqueCustomers : "🔒",
+      icon: Users,
+      color: "orange",
+      proBadge: true
+    },
+    {
+      label: "Total Orders",
+      sublabel: "All Time",
+      value: stats.total || 0,
+      icon: Package,
+      color: "violet",
+      trend: stats.todaysStats?.orders > 0 ? `+${stats.todaysStats.orders} today` : null
+    },
+  ] : [
+    {
+      label: "Total Income",
+      sublabel: "Delivered Only",
+      value: `৳${stats.revenue.toLocaleString()}`,
+      icon: DollarSign,
+      color: "emerald",
+      trend: stats.todaysStats?.revenue > 0 ? `+৳${stats.todaysStats.revenue}` : null
+    },
+    {
+      label: "Total Orders",
+      sublabel: "All Time",
+      value: stats.total || 0,
+      icon: Package,
+      color: "violet",
+      trend: stats.todaysStats?.orders > 0 ? `+${stats.todaysStats.orders} today` : null
+    },
+    {
+      label: "Upgrade to Pro",
+      sublabel: "Unlock Advanced Analytics",
+      value: "🔒",
       icon: BarChart3,
-      color: "orange"
+      color: "orange",
+      locked: true
+    },
+    {
+      label: "Upgrade to Pro",
+      sublabel: "Track Visitor Insights",
+      value: "🔒",
+      icon: TrendingUp,
+      color: "blue",
+      locked: true
     },
   ];
 
@@ -279,7 +327,7 @@ export default function DashboardPage() {
       {/* Main Container for all sections */}
       <div className="space-y-8">
           {/* Low Stock Alerts */}
-          {lowStockForms.length > 0 && (
+          {hasFeatureAccess(userPlan, 'stockManagement') && lowStockForms.length > 0 && (
             <motion.div 
                initial={{ opacity: 0, height: 0 }}
                animate={{ opacity: 1, height: 'auto' }}
@@ -309,7 +357,7 @@ export default function DashboardPage() {
                 </div>
             </motion.div>
           )}
-
+<OrderLimitWarning isPro={userPlan === 'pro'} currentOrders={stats.monthlyOrders || 0} limit={getMaxOrders(userPlan)} />
           {/* Main Stat Cards */}
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-6">
             {loading ? (
@@ -363,10 +411,10 @@ export default function DashboardPage() {
               {/* Detailed Status Breakdown */}
               <div className="lg:col-span-3 grid grid-cols-2 md:grid-cols-4 gap-4">
                   {[
-                      { label: 'Pending', value: stats.pending, color: 'orange', icon: Clock },
-                      { label: 'Confirmed', value: stats.confirmed, color: 'blue', icon: CheckCircle },
-                      { label: 'Delivered', value: stats.delivered, color: 'emerald', icon: Package },
-                      { label: 'Cancelled', value: stats.total - (stats.pending + stats.confirmed + stats.delivered), color: 'red', icon: AlertTriangle },
+                      { label: 'Pending', value: stats.pending, color: 'orange', icon: Clock, status: 'pending' },
+                      { label: 'Confirmed', value: stats.confirmed, color: 'blue', icon: CheckCircle, status: 'confirmed' },
+                      { label: 'Delivered', value: stats.delivered, color: 'emerald', icon: Package, status: 'delivered' },
+                      { label: 'Cancelled', value: stats.total - (stats.pending + stats.confirmed + stats.delivered), color: 'red', icon: AlertTriangle, status: 'cancelled' },
                   ].map((item, i) => {
                       const colorClasses = {
                           orange: "bg-orange-50 text-orange-600",
@@ -375,7 +423,11 @@ export default function DashboardPage() {
                           red: "bg-red-50 text-red-600"
                       };
                       return (
-                          <div key={i} className="bg-white p-5 rounded-3xl border border-slate-100 flex items-center justify-between group hover:border-slate-200 transition-all">
+                          <Link 
+                              key={i} 
+                              href={`/dashboard/orders?status=${item.status}`}
+                              className="bg-white p-5 rounded-3xl border border-slate-100 flex items-center justify-between group hover:border-blue-200 hover:shadow-lg transition-all cursor-pointer"
+                          >
                               <div className="flex items-center gap-3">
                                   <div className={`w-10 h-10 rounded-xl ${colorClasses[item.color]} flex items-center justify-center group-hover:scale-110 transition-transform`}>
                                       <item.icon className="w-5 h-5" />
@@ -383,7 +435,7 @@ export default function DashboardPage() {
                                   <span className="text-xs font-black text-slate-500 uppercase tracking-wider">{item.label}</span>
                               </div>
                               <span className="text-xl font-black text-slate-900">{item.value}</span>
-                          </div>
+                          </Link>
                       );
                   })}
               </div>
@@ -416,7 +468,7 @@ export default function DashboardPage() {
                         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-8">
                             <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
                                 <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse" />
+                                    <div className="w-1.5 h-1.5 rounded-full bg-blue-500 animate-pulse"></div>
                                     Today's Orders
                                 </p>
                                 <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.orders || 0}</h3>
@@ -428,20 +480,51 @@ export default function DashboardPage() {
                                 </p>
                                 <h3 className="text-3xl font-black text-slate-900">৳{stats.todaysStats?.revenue?.toLocaleString() || 0}</h3>
                             </div>
-                            <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
+                            {showAnalytics ? (
+                              <>
+                                <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse" />
+                                        Today's Views
+                                    </p>
+                                    <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.views || 0}</h3>
+                                </div>
+                                <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
+                                        Today's Clicks
+                                    </p>
+                                    <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.clicks || 0}</h3>
+                                </div>
+                              </>
+                            ) : (
+                              <>
+                                <Link href="/dashboard/upgrade" className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100 relative overflow-hidden cursor-pointer block">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-slate-100/90 to-slate-200/90 z-10 flex items-center justify-center">
+                                    <div className="text-center">
+                                      <p className="text-xs font-black text-slate-600">🔒 Pro Only</p>
+                                    </div>
+                                  </div>
+                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-orange-500 animate-pulse opacity-20" />
                                     Today's Views
-                                </p>
-                                <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.views || 0}</h3>
-                            </div>
-                            <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
-                                <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
+                                  </p>
+                                  <h3 className="text-3xl font-black text-slate-400">***</h3>
+                                </Link>
+                                <Link href="/dashboard/upgrade" className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100 relative overflow-hidden cursor-pointer block">
+                                  <div className="absolute inset-0 bg-gradient-to-br from-slate-100/90 to-slate-200/90 z-10 flex items-center justify-center">
+                                    <div className="text-center">
+                                      <p className="text-xs font-black text-slate-600">🔒 Pro Only</p>
+                                    </div>
+                                  </div>
+                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                    <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse opacity-20" />
                                     Today's Clicks
-                                </p>
-                                <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.clicks || 0}</h3>
-                            </div>
+                                  </p>
+                                  <h3 className="text-3xl font-black text-slate-400">***</h3>
+                                </Link>
+                              </>
+                            )}
                         </div>
 
                         {/* Recent Orders List */}
@@ -545,7 +628,7 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between mb-4">
                         <div className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-[10px] font-black uppercase tracking-widest">Enterprise Access</div>
                     </div>
-                    <h2 className="font-black text-2xl mb-2 leading-tight italic">Scale Better with OrderSohoj</h2>
+                    <h2 className="font-black text-2xl mb-2 leading-tight italic">Scale Better with OrderShohoj</h2>
                     <p className="text-white/70 text-sm mb-6 font-medium leading-relaxed">
                         Your business is growing! Unlock advanced analytics and multi-user support with Enterprise.
                     </p>
@@ -604,3 +687,4 @@ export default function DashboardPage() {
     </div>
   );
 }
+

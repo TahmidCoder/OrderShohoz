@@ -31,7 +31,7 @@ export default function StatsCounter() {
     {
       icon: Users,
       value: 1250,
-      label: "Active Users",
+      label: "সক্রিয় ব্যবহারকারী",
       suffix: "+",
       gradient: "from-blue-500 to-cyan-500",
       iconBg: "from-blue-100 to-cyan-100"
@@ -39,7 +39,7 @@ export default function StatsCounter() {
     {
       icon: Package,
       value: 50000,
-      label: "Orders Processed",
+      label: "অর্ডার প্রসেসড",
       suffix: "+",
       gradient: "from-purple-500 to-pink-500",
       iconBg: "from-purple-100 to-pink-100"
@@ -47,7 +47,7 @@ export default function StatsCounter() {
     {
       icon: TrendingUp,
       value: 98,
-      label: "Success Rate",
+      label: "সাকসেস রেট",
       suffix: "%",
       gradient: "from-emerald-500 to-teal-500",
       iconBg: "from-emerald-100 to-teal-100"
@@ -55,7 +55,7 @@ export default function StatsCounter() {
     {
       icon: Zap,
       value: 60,
-      label: "Avg. Setup Time",
+      label: "সেটআপ সময়",
       suffix: "s",
       gradient: "from-orange-500 to-red-500",
       iconBg: "from-orange-100 to-red-100"
@@ -82,16 +82,16 @@ export default function StatsCounter() {
           className="text-center mb-20"
         >
           <span className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-blue-50 to-cyan-50 border border-blue-200/50 text-blue-700 text-sm font-semibold mb-6">
-            Proven Results
+            প্রমাণিত ফলাফল
           </span>
           <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
-            <span className="text-slate-900">Numbers That</span>{" "}
+            <span className="text-slate-900">সংখ্যা যা</span>{" "}
             <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 via-cyan-600 to-teal-600">
-              Speak for Themselves
+              নিজের কথা বলে
             </span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            Join thousands of businesses scaling with OrderSohoj
+            হাজার হাজার ব্যবসায় যোগ দিন যারা OrderLink এর সাথে এগিয়ে যাচ্ছে
           </p>
         </motion.div>
 
@@ -112,7 +112,7 @@ export default function StatsCounter() {
               {/* Card */}
               <div className="relative h-full bg-white p-6 md:p-8 rounded-3xl border border-slate-200 shadow-lg hover:shadow-2xl transition-all duration-500 text-center">
                 {/* Icon */}
-                <div className={`w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br ${stat.iconBg} flex items-center justify-center group-hover:scale-110 transition-transform duration-500`}>
+                <div className={`w-16 h-16 mx-auto mb-6 rounded-2xl bg-gradient-to-br ${stat.iconBg} flex items-center justify-center transition-transform duration-500`}>
                   <stat.icon className={`w-8 h-8 bg-gradient-to-br ${stat.gradient} bg-clip-text text-transparent`} style={{ WebkitTextFillColor: 'transparent', backgroundClip: 'text' }} />
                     <div className="absolute inset-0 flex items-center justify-center">
                     <stat.icon className="w-8 h-8 text-transparent" style={{
@@ -152,3 +152,4 @@ export default function StatsCounter() {
     </section>
   );
 }
+

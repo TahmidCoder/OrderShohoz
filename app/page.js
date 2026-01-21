@@ -18,7 +18,7 @@ export default function Home() {
       <StatsCounter />
       <Pricing />
       <Testimonials />
-      <FAQ />
+      {/* <FAQ /> */}
       <Footer />
     </main>
   );

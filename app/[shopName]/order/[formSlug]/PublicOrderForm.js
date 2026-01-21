@@ -12,6 +12,7 @@ import {
 import { toast } from "sonner";
 import jsPDF from "jspdf";
 import html2canvas from "html2canvas";
+import { hasFeatureAccess } from "@/lib/planRestrictions";
 
 // Helper to extract customer info
 const extractInfo = (customerData) => {
@@ -82,7 +83,13 @@ export default function PublicOrderForm({ form, user }) {
     }
   };
 
+  const lastTrackedFormId = useRef(null);
+
   useEffect(() => {
+    // Prevent double tallying in StrictMode or if effect re-runs
+    if (lastTrackedFormId.current === form._id) return;
+    lastTrackedFormId.current = form._id;
+
     const trackView = async () => {
       try {
         const uniqueViewedKey = `os_uv_${form._id}`;
@@ -106,14 +113,18 @@ export default function PublicOrderForm({ form, user }) {
 
         // Check if unique visitor (Lifetime cookie)
         const hasUniquelyViewed = getCookie(uniqueViewedKey);
+        let isUniqueView = false;
         
         if (!hasUniquelyViewed) {
+          isUniqueView = true;
           // New Unique Viewer - Lifetime cookie (10 years)
-          await fetch('/api/forms/stats', {
+          // Fire and forget to avoid blocking
+          fetch('/api/forms/stats', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({ formId: form._id, type: 'uniqueView' })
-          });
+          }).catch(e => console.error('Unique view stats error', e));
+          
           setCookie(uniqueViewedKey, 'true', 24 * 365 * 10); 
         }
 
@@ -122,26 +133,30 @@ export default function PublicOrderForm({ form, user }) {
         
         if (!hasViewedIn24h) {
            // New View (or returning after 24h)
-           await fetch('/api/forms/stats', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ formId: form._id, type: 'view' })
-          });
+           // Only send 'view' payload if we haven't already counted it as 'uniqueView'
+           // (Since 'uniqueView' already increments 'views' on the server)
+           if (!isUniqueView) {
+             fetch('/api/forms/stats', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({ formId: form._id, type: 'view' })
+            }).catch(e => console.error('View stats error', e));
+           }
+
           setCookie(lastViewKey, 'true', 24);
         }
 
       } catch (error) {
-        console.error('Tracking failed');
+        console.error('Tracking failed', error);
       }
     };
 
-    trackView();
     trackView();
   }, [form._id]);
 
   // Order History Logic
   const fetchYourOrders = async () => {
-      const stored = localStorage.getItem('os_my_orders');
+      const stored = localStorage.getItem(`os_my_orders_${form._id}`);
       if (!stored) return;
       
       const orderIds = JSON.parse(stored);
@@ -189,7 +204,7 @@ export default function PublicOrderForm({ form, user }) {
 
   useEffect(() => {
      // Initial View Logic
-     const stored = localStorage.getItem('os_my_orders');
+     const stored = localStorage.getItem(`os_my_orders_${form._id}`);
      if (stored) {
          const orderIds = JSON.parse(stored);
          if (orderIds.length > 0) {
@@ -233,43 +248,24 @@ export default function PublicOrderForm({ form, user }) {
   }, []);
 
   const saveOrderLocally = (orderId) => {
-      const stored = localStorage.getItem('os_my_orders');
+      const stored = localStorage.getItem(`os_my_orders_${form._id}`);
       let orderIds = stored ? JSON.parse(stored) : [];
       if (!orderIds.includes(orderId)) {
           orderIds = [orderId, ...orderIds]; 
-          localStorage.setItem('os_my_orders', JSON.stringify(orderIds));
+          localStorage.setItem(`os_my_orders_${form._id}`, JSON.stringify(orderIds));
       }
       fetchYourOrders();
   };
 
-  const handleCancelOrder = async (orderId) => {
-      if(!confirm('Are you sure you want to cancel this order?')) return;
-      const toastId = toast.loading('Cancelling...');
-      try {
-          const res = await fetch('/api/public/orders/cancel', {
-              method: 'POST', 
-              headers: {'Content-Type': 'application/json'},
-              body: JSON.stringify({ orderId })
-          });
-          const data = await res.json();
-          if (res.ok) {
-              toast.success('Order cancelled', { id: toastId });
-              fetchYourOrders();
-              if (orderComplete && orderComplete._id === orderId) {
-                  setOrderComplete(prev => ({ ...prev, status: 'cancelled' }));
-              }
-          } else {
-              toast.error(data.error || 'Failed', { id: toastId });
-          }
-      } catch (e) {
-          toast.error('Network error', { id: toastId });
-      }
-  };
 
-  const isPro = user.plan === 'pro';
-  const branding = (isPro && user.branding) ? user.branding : {
-    businessName: 'OrderSohoj',
-    logo: null,
+
+  const userPlan = user?.plan || 'free';
+  const canUseCustomBranding = hasFeatureAccess(userPlan, 'customBranding');
+  const showOrderLinkBranding = hasFeatureAccess(userPlan, 'brandedInvoice');
+
+  const branding = (canUseCustomBranding && user.branding) ? user.branding : {
+    businessName: 'OrderShohoj',
+    logo: '/logo.jpg',
     primaryColor: '#2563eb'
   };
   const primaryColor = branding.primaryColor || '#2563eb';
@@ -297,31 +293,9 @@ export default function PublicOrderForm({ form, user }) {
   };
 
   const generateInvoiceHTML = (order) => {
-    // We need to filter customerData based on form fields definition
-    // Since order.customerData is just a generic map, we rely on form.fields to know labels and visibility
-    const visibleFields = form.fields.filter(f => f.includeInInvoice !== false); // Default true
-    
-    // Extract info logic slightly adjusted to respect visibility if possible, 
-    // but the extracted variables (name, phone, address) are hardcoded in the invoice header.
-    // The requirement says "option to mark whether the field should appear on the invoice".
-    // Usually this applies to the "Description" or "Details" section? 
-    // OR does it mean granular control over Name/Phone/Address display?
-    // Assuming the user wants to control the "Additional Details" or custom fields display in the invoice body,
-    // OR maybe they want to hide 'Email' if checkbox is off.
-    
-    // Let's implement a dynamic "Customer Details" section in the invoice instead of hardcoded if we can,
-    // BUT the invoice template has specific spots for Name/Phone/Address. 
-    // I will try to map strictly. If a field like "Name" is marked as "Don't Show", I should probably hide it?
-    // That would break the invoice layout. 
-    // I will assume this mainly applies to CUSTOM fields that would normally be listed.
-    // However, the current invoice template ONLY shows Name, Phone, Address in "Billed To". 
-    // It doesn't show custom fields at all. 
-    // I SHOULD UPDATE the invoice to show ALL visible fields.
-    
     const customer = extractInfo(order.customerData);
     const charge = order.deliveryCharge || 0;
     const total = (order.totalAmount || 0) + charge;
-    // Handle both populated formId (history) and unpopulated (new order)
     const productName = order.formId?.productName || order.formId?.title || form.productName || form.title;
     
     return `
@@ -342,28 +316,6 @@ export default function PublicOrderForm({ form, user }) {
               <strong style="font-size: 16px; color: #0f172a;">${customer.name}</strong><br>
               <span style="color: #64748b; font-size: 14px;">${customer.phone}</span><br>
               <span style="color: #64748b; font-size: 14px;">${customer.address}</span>
-              
-              <div style="margin-top: 12px; border-top: 1px solid #e2e8f0; padding-top: 8px;">
-                 ${visibleFields.map(f => {
-                    // Skip standard header fields if they are displayed above (Name, Phone, Address)
-                    // unless we want to be redundant. The extractInfo function is fuzzy.
-                    // Let's just list everything that is NOT strictly name/phone/address if we detected them?
-                    // Or simpler: List ALL visible fields key-value here for completeness?
-                    // User said: "field data will not be included in the invoice".
-                    // The standard template has "Billed To" with Name/Phone/Address.
-                    // I will append other Visible fields here.
-                    const val = order.customerData[f.label];
-                    const isStandard = ['name', 'phone', 'address', 'mobile'].some(k => f.label.toLowerCase().includes(k));
-                    if (!val || (isStandard && !['dropdown', 'checkbox'].includes(f.type))) return ''; 
-                    
-                    return `
-                        <div style="font-size: 12px; margin-bottom: 4px;">
-                            <span style="color: #64748b; font-weight: 600;">${f.label}:</span> 
-                            <span style="color: #334155;">${Array.isArray(val) ? val.join(', ') : val}</span>
-                        </div>
-                    `;
-                 }).join('')}
-              </div>
             </div>
           </div>
           <div>
@@ -554,8 +506,8 @@ export default function PublicOrderForm({ form, user }) {
                         </div>
                     )}
                     <span className="text-2xl font-black tracking-tighter text-slate-900">
-                        {branding.businessName === 'OrderSohoj' ? (
-                            <>Order<span style={{ color: primaryColor }}>Sohoj</span></>
+                        {branding.businessName === 'OrderShohoj' ? (
+                            <>Order<span style={{ color: primaryColor }}>Shohoj</span></>
                         ) : (
                             branding.businessName
                         )}
@@ -711,14 +663,7 @@ export default function PublicOrderForm({ form, user }) {
 
                                         {/* Actions */}
                                         <div className="flex md:flex-col items-center md:items-center justify-end gap-2 mt-2 md:mt-0 md:min-w-[140px] border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-4">
-                                            {order.status === 'pending' && (
-                                                <button 
-                                                    onClick={() => handleCancelOrder(order._id)}
-                                                    className="px-4 py-2 w-full bg-white text-red-600 text-xs font-black uppercase tracking-wide rounded-lg border border-red-100 hover:bg-red-50 hover:border-red-200 transition-all shadow-sm"
-                                                >
-                                                    Cancel Order
-                                                </button>
-                                            )}
+
                                             {['pending', 'confirmed'].includes(order.status) && (
                                                 <button 
                                                     onClick={() => handleEditOrder(order)}
@@ -762,7 +707,7 @@ export default function PublicOrderForm({ form, user }) {
                  </button>
             </div>
             
-            <p className="text-center text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by OrderSohoj</p>
+            {showOrderLinkBranding && <p className="text-center text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by OrderShohoj</p>}
         </div>
       </div>
     );
@@ -783,8 +728,8 @@ export default function PublicOrderForm({ form, user }) {
               </div>
             )}
             <span className="text-xl font-black tracking-tighter">
-              {branding.businessName === 'OrderSohoj' ? (
-                <>Order<span style={{ color: primaryColor }}>Sohoj</span></>
+              {branding.businessName === 'OrderShohoj' ? (
+                <>Order<span style={{ color: primaryColor }}>Shohoj</span></>
               ) : (
                 branding.businessName
               )}
@@ -1029,7 +974,7 @@ export default function PublicOrderForm({ form, user }) {
                     <>CONFIRM ORDER <ChevronRight size={20} /></>
                   )}
                 </button>
-                <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">Secure Checkout Powered by OrderSohoj</p>
+                {showOrderLinkBranding && <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">Secure Checkout Powered by OrderLink</p>}
               </div>
             </form>
           </div>
@@ -1044,6 +989,24 @@ export default function PublicOrderForm({ form, user }) {
           </motion.div>
         )}
       </AnimatePresence>
+      
+      {/* WhatsApp Button */}
+      {form.settings?.whatsapp?.enabled && hasFeatureAccess(userPlan, 'whatsappButton') && (
+        <a
+          href={`https://wa.me/${form.settings.whatsapp.number.replace(/\D/g, '')}`}
+          target="_blank"
+          rel="noopener noreferrer"
+          className="fixed bottom-6 right-6 z-[90] w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 group"
+          title="Chat with us on WhatsApp"
+        >
+          <svg viewBox="0 0 24 24" className="w-8 h-8 fill-current">
+            <path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347m-5.421 7.403h-.004a9.87 9.87 0 01-5.031-1.378l-.361-.214-3.741.982.998-3.648-.235-.374a9.86 9.86 0 01-1.51-5.26c.001-5.45 4.436-9.884 9.888-9.884 2.64 0 5.122 1.03 6.988 2.898a9.825 9.825 0 012.893 6.994c-.003 5.45-4.437 9.884-9.885 9.884m8.413-18.297A11.815 11.815 0 0012.05 0C5.495 0 .16 5.335.157 11.892c0 2.096.547 4.142 1.588 5.945L.057 24l6.305-1.654a11.882 11.882 0 005.683 1.448h.005c6.554 0 11.89-5.335 11.893-11.893a11.821 11.821 0 00-3.48-8.413z" />
+          </svg>
+          <span className="absolute right-16 bg-white text-slate-900 px-3 py-1.5 rounded-lg text-xs font-bold shadow-xl opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none border border-slate-100">
+            Need help? Chat with us
+          </span>
+        </a>
+      )}
 
       <style jsx global>{`
         .no-scrollbar::-webkit-scrollbar { display: none; }
