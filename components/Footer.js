@@ -47,7 +47,7 @@ export default function Footer() {
           {/* Brand Column */}
           <div className="col-span-2">
             <div className="flex items-center gap-3 mb-6">
-              <div className="w-12 h-12 relative rounded-xl overflow-hidden shadow-lg">
+              <div className="w-16 h-12 relative rounded-xl overflow-hidden shadow-lg">
                 <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
               </div>
               <span className="font-bold text-2xl tracking-tight">OrderShohoj</span>

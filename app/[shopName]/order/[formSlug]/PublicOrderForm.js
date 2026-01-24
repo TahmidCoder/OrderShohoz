@@ -156,7 +156,8 @@ export default function PublicOrderForm({ form, user }) {
 
   // Order History Logic
   const fetchYourOrders = async () => {
-      const stored = localStorage.getItem(`os_my_orders_${form._id}`);
+      const shopKey = `os_shop_orders_${user.shopName?.toLowerCase()}`;
+      const stored = localStorage.getItem(shopKey);
       if (!stored) return;
       
       const orderIds = JSON.parse(stored);
@@ -179,8 +180,8 @@ export default function PublicOrderForm({ form, user }) {
   };
 
   const handleEditOrder = (order) => {
-    if (order.status === 'delivered' || order.status === 'cancelled') {
-        toast.error("Cannot edit this order.");
+    if (order.status !== 'pending') {
+        toast.error("Cannot edit this order after confirmation.");
         return;
     }
     
@@ -201,12 +202,41 @@ export default function PublicOrderForm({ form, user }) {
     setViewMode('form');
     window.scrollTo({ top: 0, behavior: 'smooth' });
   };
+  
+  const handleCancelOrder = async (orderId) => {
+    if (!confirm("Are you sure you want to cancel this order? This action cannot be undone.")) return;
+    
+    setIsLoadingOrders(true);
+    try {
+        const res = await fetch('/api/public/orders/cancel', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ orderId })
+        });
+        const data = await res.json();
+        if (res.ok) {
+            toast.success("Order cancelled successfully");
+            fetchYourOrders(); // Refresh list to show updated status
+            // If the current order view is the dashboard for this order, refresh that too
+            if (orderComplete && orderComplete._id === orderId) {
+                setOrderComplete({...orderComplete, status: 'cancelled'});
+            }
+        } else {
+            toast.error(data.error || "Failed to cancel order");
+        }
+    } catch (e) {
+        toast.error("Failed to cancel order");
+    } finally {
+        setIsLoadingOrders(false);
+    }
+  };
 
-  useEffect(() => {
-     // Initial View Logic
-     const stored = localStorage.getItem(`os_my_orders_${form._id}`);
-     if (stored) {
-         const orderIds = JSON.parse(stored);
+   useEffect(() => {
+      // Initial View Logic
+      const shopKey = `os_shop_orders_${user.shopName?.toLowerCase()}`;
+      const stored = localStorage.getItem(shopKey);
+      if (stored) {
+          const orderIds = JSON.parse(stored);
          if (orderIds.length > 0) {
             // Fetch orders to check status
             setIsLoadingOrders(true);
@@ -247,21 +277,22 @@ export default function PublicOrderForm({ form, user }) {
      }
   }, []);
 
-  const saveOrderLocally = (orderId) => {
-      const stored = localStorage.getItem(`os_my_orders_${form._id}`);
-      let orderIds = stored ? JSON.parse(stored) : [];
-      if (!orderIds.includes(orderId)) {
-          orderIds = [orderId, ...orderIds]; 
-          localStorage.setItem(`os_my_orders_${form._id}`, JSON.stringify(orderIds));
-      }
-      fetchYourOrders();
-  };
+   const saveOrderLocally = (orderId) => {
+       const shopKey = `os_shop_orders_${user.shopName?.toLowerCase()}`;
+       const stored = localStorage.getItem(shopKey);
+       let orderIds = stored ? JSON.parse(stored) : [];
+       if (!orderIds.includes(orderId)) {
+           orderIds = [orderId, ...orderIds]; 
+           localStorage.setItem(shopKey, JSON.stringify(orderIds));
+       }
+       fetchYourOrders();
+   };
 
 
 
   const userPlan = user?.plan || 'free';
   const canUseCustomBranding = hasFeatureAccess(userPlan, 'customBranding');
-  const showOrderLinkBranding = hasFeatureAccess(userPlan, 'brandedInvoice');
+  const showShohojBranding = hasFeatureAccess(userPlan, 'brandedInvoice');
 
   const branding = (canUseCustomBranding && user.branding) ? user.branding : {
     businessName: 'OrderShohoj',
@@ -522,17 +553,11 @@ export default function PublicOrderForm({ form, user }) {
                         <CheckCircle2 className="w-6 h-6" /> 
                     </div>
                     <div>
-                        <h3 className="text-amber-900 font-black uppercase text-xs tracking-widest mb-2">Order Confirmation</h3>
-                        <ul className="space-y-2 text-sm font-medium text-amber-800">
-                            <li className="flex gap-2">
-                                <span>📞</span>
-                                <span>Our representative will call you within 24 hours to confirm your order.</span>
-                            </li>
-                            <li className="flex gap-2">
-                                <span>❌</span>
-                                <span>Please ensure to pick up the call, or the order may be cancelled.</span>
-                            </li>
-                        </ul>
+                        <h3 className="text-amber-900 font-black uppercase text-xs tracking-widest mb-2">Notice from Shop</h3>
+                        <div 
+                          className="text-sm font-medium text-amber-800 prose prose-sm max-w-none break-words whitespace-pre-wrap"
+                          dangerouslySetInnerHTML={{ __html: form.settings?.importantNote || 'Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.' }}
+                        />
                     </div>
                 </div>
             </div>
@@ -560,16 +585,29 @@ export default function PublicOrderForm({ form, user }) {
                             </button>
                         )}
                    </div>
-                   <div className="grid grid-cols-2 gap-4 text-sm">
+                    <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
                         <div className="bg-slate-50 p-4 rounded-xl">
                             <span className="block text-slate-400 font-bold text-xs uppercase mb-1">Total Amount</span>
                             <span className="block text-slate-900 font-black text-lg">৳{((orderComplete.totalAmount || 0) + (orderComplete.deliveryCharge || 0)).toLocaleString()}</span>
                         </div>
                         <div className="bg-slate-50 p-4 rounded-xl">
+                            <span className="block text-slate-400 font-bold text-xs uppercase mb-1">Order Status</span>
+                            <span className="block text-slate-900 font-black text-lg capitalize">{orderComplete.status}</span>
+                        </div>
+                        <div className="bg-slate-50 p-4 rounded-xl hidden sm:block">
                             <span className="block text-slate-400 font-bold text-xs uppercase mb-1">Payment Method</span>
                             <span className="block text-slate-900 font-black text-lg">{orderComplete.paymentMethod === 'cod' ? 'COD' : orderComplete.paymentMethod.toUpperCase()}</span>
                         </div>
                    </div>
+                   
+                   {orderComplete.status === 'pending' && (
+                       <button 
+                         onClick={() => handleCancelOrder(orderComplete._id)}
+                         className="mt-6 w-full py-3 bg-red-50 text-red-600 font-bold rounded-xl border border-red-100 hover:bg-red-100 transition-all active:scale-[0.98] text-sm uppercase tracking-wider"
+                       >
+                         Cancel Order
+                       </button>
+                   )}
                </div>
             )}
 
@@ -644,14 +682,12 @@ export default function PublicOrderForm({ form, user }) {
                                                 </span>
                                             )}
                                         </div>
-                                                <div className="flex items-center gap-2">
-                                                    <span className="font-bold text-slate-400 uppercase text-[10px]">Phone:</span> 
-                                                    <span className="font-mono font-medium">{info.phone}</span>
-                                                </div>
-                                                <div className="flex items-start gap-2 sm:col-span-2">
-                                                    <span className="font-bold text-slate-400 uppercase text-[10px] mt-0.5">Address:</span> 
-                                                    <span className="leading-tight">{info.address}</span>
-                                                </div>
+                                                {Object.entries(order.customerData || {}).map(([key, val]) => (
+                                                   <div key={key} className="flex items-start gap-2">
+                                                       <span className="font-bold text-slate-400 uppercase text-[10px] mt-0.5 shrink-0">{key}:</span> 
+                                                       <span className="leading-tight">{val?.toString()}</span>
+                                                   </div>
+                                                ))}
                                                 {order.paymentMethod && (
                                                     <div className="flex items-center gap-2 sm:col-span-2 border-t border-slate-100 pt-2 mt-1">
                                                         <span className="font-bold text-slate-400 uppercase text-[10px]">Payment:</span> 
@@ -664,12 +700,20 @@ export default function PublicOrderForm({ form, user }) {
                                         {/* Actions */}
                                         <div className="flex md:flex-col items-center md:items-center justify-end gap-2 mt-2 md:mt-0 md:min-w-[140px] border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-4">
 
-                                            {['pending', 'confirmed'].includes(order.status) && (
+                                            {order.status === 'pending' && (
                                                 <button 
                                                     onClick={() => handleEditOrder(order)}
                                                     className="px-4 py-2 w-full bg-slate-900 text-white text-xs font-black uppercase tracking-wide rounded-lg border border-slate-900 hover:bg-slate-800 transition-all shadow-sm"
                                                 >
                                                     Edit Order
+                                                </button>
+                                            )}
+                                            {order.status === 'pending' && (
+                                                <button 
+                                                    onClick={() => handleCancelOrder(order._id)}
+                                                    className="px-4 py-2 w-full bg-red-50 text-red-600 text-xs font-black uppercase tracking-wide rounded-lg border border-red-100 hover:bg-red-100 transition-all shadow-sm"
+                                                >
+                                                    Cancel Order
                                                 </button>
                                             )}
                                             {form.settings?.invoice?.enabled && (
@@ -707,7 +751,7 @@ export default function PublicOrderForm({ form, user }) {
                  </button>
             </div>
             
-            {showOrderLinkBranding && <p className="text-center text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by OrderShohoj</p>}
+            {showShohojBranding && <p className="text-center text-[10px] uppercase tracking-widest text-slate-400 font-bold">Powered by OrderShohoj</p>}
         </div>
       </div>
     );
@@ -974,7 +1018,7 @@ export default function PublicOrderForm({ form, user }) {
                     <>CONFIRM ORDER <ChevronRight size={20} /></>
                   )}
                 </button>
-                {showOrderLinkBranding && <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">Secure Checkout Powered by OrderLink</p>}
+                {showShohojBranding && <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">Secure Checkout Powered by OrderShohoj</p>}
               </div>
             </form>
           </div>

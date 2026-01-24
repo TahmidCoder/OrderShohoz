@@ -20,7 +20,11 @@ import {
   Phone,
   MapPin,
   CreditCard,
-  ChevronRight
+  ChevronRight,
+  RotateCcw,
+  CheckCircle2,
+  RefreshCw,
+  FileDown
 } from "lucide-react";
 import { hasFeatureAccess } from "@/lib/planRestrictions";
 import { toast } from "sonner";
@@ -449,6 +453,7 @@ function OrdersContent() {
                     <option value="pending">Pending</option>
                     <option value="confirmed">Confirmed</option>
                     <option value="delivered">Delivered</option>
+                    <option value="cancelled">Cancelled</option>
                 </select>
 
                 <div className="flex gap-1 shrink-0">
@@ -612,6 +617,7 @@ function OrdersContent() {
                             <option value="pending">Pending</option>
                             <option value="confirmed">Confirmed</option>
                             <option value="delivered">Delivered</option>
+                            <option value="cancelled">Cancelled</option>
                         </select>
                     </div>
                     <div className="flex-1 flex flex-col gap-2">
@@ -659,7 +665,7 @@ function OrdersContent() {
                 onClick={fetchOrders}
                 className="px-4 py-2 hover:bg-slate-50 rounded-xl transition-all text-xs font-black text-slate-600 flex items-center gap-2"
             >
-                <Loader className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
+                <RefreshCw className={`w-3 h-3 ${loading ? 'animate-spin' : ''}`} />
                 Refresh Data
             </button>
         </div>
@@ -782,15 +788,26 @@ function OrdersContent() {
               </button>
               <button 
                 onClick={() => handleBulkStatusUpdate('delivered')}
-                className="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white px-5 py-2.5 rounded-2xl transition-all text-xs font-black md:block hidden"
+                className="bg-emerald-600/20 hover:bg-emerald-600 text-emerald-400 hover:text-white px-5 py-2.5 rounded-2xl transition-all text-xs font-black flex items-center gap-2"
               >
-                Deliver All
+                <CheckCircle2 className="w-4 h-4" /> Confirm Delivery
               </button>
               <button 
                 onClick={handleBulkInvoice} 
                 className="bg-white/10 hover:bg-white text-white hover:text-slate-900 px-5 py-2.5 rounded-2xl transition-all text-xs font-black flex items-center gap-2"
               >
-                <Printer className="w-4 h-4" /> Print Bulk Invoices
+                <Printer className="w-4 h-4" /> Print Invoices
+              </button>
+              <button 
+                onClick={async () => {
+                  for (const id of selectedOrders) {
+                    const order = orders.find(o => o._id === id);
+                    if (order) await downloadInvoice(order);
+                  }
+                }} 
+                className="bg-white/10 hover:bg-white text-white hover:text-slate-900 px-5 py-2.5 rounded-2xl transition-all text-xs font-black flex items-center gap-2"
+              >
+                <Download className="w-4 h-4" /> Download Invoices
               </button>
             </div>
             

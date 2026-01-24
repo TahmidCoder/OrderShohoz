@@ -215,7 +215,7 @@ export default function CreateFormPage() {
       stockLimit: null,
       flashSale: { enabled: false, endDate: null },
       customMessage: '',
-      singleOrderMode: { enabled: false }
+      importantNote: 'Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.'
     }
   });
 
@@ -741,24 +741,19 @@ export default function CreateFormPage() {
                       </div>
                    </label>
 
-                       <label className="flex items-center justify-between cursor-pointer">
-                           <div className="flex flex-col">
-                               <span className="text-sm font-medium text-slate-700">Single Order Mode</span>
-                               <span className="text-[10px] text-slate-400">Limit 1 pending order per customer</span>
-                           </div>
-                           <div className="relative inline-flex items-center cursor-pointer">
-                             <input 
-                               type="checkbox" 
-                               checked={formData.settings.singleOrderMode?.enabled} 
-                               onChange={(e) => setFormData({
-                                  ...formData, 
-                                  settings: { ...formData.settings, singleOrderMode: { enabled: e.target.checked } }
-                               })}
-                               className="sr-only peer" 
-                             />
-                             <div className="w-9 h-5 bg-slate-200 peer-focus:outline-none rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-4 after:w-4 after:transition-all peer-checked:bg-purple-600"></div>
-                           </div>
-                       </label>
+                       <div className="space-y-2">
+                           <label className="block text-sm font-medium text-slate-700">Important Note (Status Page)</label>
+                           <textarea 
+                             value={formData.settings.importantNote} 
+                             onChange={(e) => setFormData({
+                                ...formData, 
+                                settings: { ...formData.settings, importantNote: e.target.value }
+                             })}
+                             placeholder="Instructions for the customer after placing an order..."
+                             className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-medium min-h-[100px] text-sm"
+                           />
+                           <p className="text-[10px] text-slate-400">This note appears on the order status page for customers.</p>
+                       </div>
 
                        <label className="flex items-center justify-between cursor-pointer">
                           <span className="text-sm font-medium text-slate-700">WhatsApp Button</span>

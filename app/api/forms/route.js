@@ -17,10 +17,16 @@ export async function GET(req) {
 
     await dbConnect();
     
-    const forms = await Form.find({ userId: session.user.id })
-      .sort({ createdAt: -1 });
+    const Order = (await import('@/models/Order')).default;
+    const forms = await Form.find({ userId: session.user.id }).lean().sort({ createdAt: -1 });
 
-    return NextResponse.json({ forms }, { status: 200 });
+    // Parallel processing for performance
+    const formsWithOrderCount = await Promise.all(forms.map(async (form) => {
+        const orderCount = await Order.countDocuments({ formId: form._id });
+        return { ...form, orderCount };
+    }));
+
+    return NextResponse.json({ forms: formsWithOrderCount }, { status: 200 });
   } catch (error) {
     console.error('Get forms error:', error);
     return NextResponse.json({ error: 'Failed to fetch forms' }, { status: 500 });

@@ -96,35 +96,7 @@ export async function POST(req) {
     const ownerPlan = user?.plan || 'free';
     const { hasFeatureAccess } = await import('@/lib/planRestrictions');
 
-    // Single Order Mode Check
-    if (form.settings?.singleOrderMode?.enabled && hasFeatureAccess(ownerPlan, 'singleOrderMode')) {
-      // Find phone number in current submission
-      const phoneKeywords = ['phone', 'mobile', 'contact', 'number', 'whatsapp'];
-      const phoneEntry = Object.entries(customerData).find(([key]) => 
-        phoneKeywords.some(k => key.toLowerCase().includes(k))
-      );
-      
-      if (phoneEntry) {
-        const [phoneKey, phoneValue] = phoneEntry;
-        
-        // Look for existing pending order with this phone
-        const existingOrder = await Order.findOne({
-          formId: formId,
-          status: 'pending',
-          $or: phoneKeywords.map(k => ({
-             [`customerData.${k}`]: phoneValue
-          })).concat([
-             { [`customerData.${phoneKey}`]: phoneValue }
-          ])
-        });
-
-        if (existingOrder) {
-          return NextResponse.json({ 
-            error: 'You already have a pending order. Please wait for it to be processed.' 
-          }, { status: 400 });
-        }
-      }
-    }
+    // decreasing stock logic continues...
 
     const order = await Order.create({
       formId,

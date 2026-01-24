@@ -24,7 +24,7 @@ export default function Navbar() {
             className="flex items-center gap-3 cursor-pointer group"
             whileHover={{ scale: 1.02 }}
           >
-            <div className="w-11 h-11 relative rounded-xl overflow-hidden shadow-lg shadow-blue-500/30 group-hover:shadow-blue-500/50 transition-shadow">
+            <div className="w-19 h-15 relative rounded-xl overflow-hidden">
               <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
             </div>
             <span className="font-bold text-2xl tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">

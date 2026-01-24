@@ -110,8 +110,9 @@ const FormSchema = new mongoose.Schema({
       default: { enabled: false, endDate: null }
     },
     customMessage: String,
-    singleOrderMode: {
-      enabled: { type: Boolean, default: false }
+    importantNote: {
+      type: String,
+      default: 'Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.'
     }
   },
   views: {

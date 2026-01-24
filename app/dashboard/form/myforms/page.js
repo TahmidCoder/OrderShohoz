@@ -112,6 +112,10 @@ export default function MyFormsPage() {
                   <span className="font-semibold text-slate-900">{form.fields?.length || 0}</span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">Total Orders:</span>
+                  <span className="font-bold text-blue-600 px-2 py-0.5 bg-blue-50 rounded-lg">{form.orderCount || 0}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Created:</span>
                   <span className="font-semibold text-slate-900">
                     {new Date(form.createdAt).toLocaleDateString()}
