@@ -8,11 +8,9 @@ import { getMaxOrders, getMaxForms } from '@/lib/planRestrictions';
 export async function GET(req) {
   try {
      // Security check
-     if (process.env.NODE_ENV === 'production') {
-        const authHeader = req.headers.get('authorization');
-        if (authHeader !== `Bearer ${process.env.ADMIN_SECRET}`) {
-             return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-        }
+     const adminPass = req.headers.get('x-admin-password');
+     if (adminPass !== 'tahmid') {
+         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
      }
 
      await connectDB();

@@ -3,9 +3,9 @@ import connectDB from '@/lib/mongodb';
 
 export async function GET(req) {
   try {
-    // Security check - only allow in development or with secret
-    const authHeader = req.headers.get('authorization');
-    if (process.env.NODE_ENV === 'production' && authHeader !== `Bearer ${process.env.ADMIN_SECRET}`) {
+    // Security check
+    const adminPass = req.headers.get('x-admin-password');
+    if (adminPass !== 'tahmid') {
       return Response.json({ error: 'Unauthorized' }, { status: 401 });
     }
 

@@ -8,6 +8,7 @@ import {
 } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
+import { motion, AnimatePresence } from 'framer-motion';
 
 export default function AdminPage() {
   const [stats, setStats] = useState(null);
@@ -16,14 +17,41 @@ export default function AdminPage() {
   const [expandedUser, setExpandedUser] = useState(null);
   const [updating, setUpdating] = useState(null);
   const [activeTab, setActiveTab] = useState('overview'); // overview, users, upgrades
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [adminPassword, setAdminPassword] = useState('');
 
   useEffect(() => {
-    fetchStats();
+    const saved = localStorage.getItem('os_admin_auth');
+    if (saved === 'tahmid') {
+      setIsAdminAuthenticated(true);
+    } else {
+      setLoading(false);
+    }
   }, []);
 
+  useEffect(() => {
+    if (isAdminAuthenticated) {
+      fetchStats();
+    }
+  }, [isAdminAuthenticated]);
+
+  const handleAdminLogin = (e) => {
+    e.preventDefault();
+    if (adminPassword === 'tahmid') {
+      localStorage.setItem('os_admin_auth', 'tahmid');
+      setIsAdminAuthenticated(true);
+      toast.success("Welcome, Admin");
+    } else {
+      toast.error("Incorrect password");
+    }
+  };
+
   const fetchStats = async () => {
+    setLoading(true);
     try {
-      const res = await fetch('/api/admin/stats');
+      const res = await fetch('/api/admin/stats', {
+        headers: { 'x-admin-password': 'tahmid' }
+      });
       if (!res.ok) throw new Error('Failed to fetch');
       const data = await res.json();
       setStats(data);
@@ -41,7 +69,10 @@ export default function AdminPage() {
     try {
         const res = await fetch('/api/admin/update-user', {
             method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
+            headers: { 
+              'Content-Type': 'application/json',
+              'x-admin-password': 'tahmid'
+            },
             body: JSON.stringify({ userId, plan: newPlan })
         });
         
@@ -72,6 +103,51 @@ export default function AdminPage() {
     );
   }
 
+  if (!isAdminAuthenticated) {
+    return (
+      <div className="min-h-screen bg-slate-100 flex items-center justify-center p-6">
+        <motion.div 
+          initial={{ opacity: 0, y: 20 }}
+          animate={{ opacity: 1, y: 0 }}
+          className="max-w-md w-full bg-white rounded-[2rem] p-10 shadow-2xl border border-slate-200"
+        >
+          <div className="flex flex-col items-center text-center mb-8">
+            <div className="w-16 h-16 bg-indigo-100 rounded-2xl flex items-center justify-center text-indigo-600 mb-4">
+              <Shield size={32} />
+            </div>
+            <h1 className="text-3xl font-black text-slate-900">Admin Access</h1>
+            <p className="text-slate-500 font-medium">Please enter the security password to proceed</p>
+          </div>
+
+          <form onSubmit={handleAdminLogin} className="space-y-4">
+            <div>
+              <input
+                type="password"
+                value={adminPassword}
+                onChange={(e) => setAdminPassword(e.target.value)}
+                placeholder="Enter Password"
+                className="w-full px-6 py-4 bg-slate-50 border-2 border-slate-100 rounded-2xl focus:border-indigo-500 focus:outline-none font-bold transition-all text-center"
+                autoFocus
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-4 bg-indigo-600 text-white font-black rounded-2xl shadow-lg shadow-indigo-500/30 hover:bg-indigo-700 transition-all active:scale-[0.98]"
+            >
+              Unlock Dashboard
+            </button>
+          </form>
+          
+          <div className="mt-8 text-center">
+            <Link href="/" className="text-sm font-bold text-slate-400 hover:text-indigo-600 transition-colors">
+              ← Back to Homepage
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+    );
+  }
+
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-blue-50 to-indigo-50 p-6">
        <div className="max-w-7xl mx-auto space-y-6">
@@ -87,12 +163,23 @@ export default function AdminPage() {
                     <p className="text-slate-600 font-medium">System Overview & Management</p>
                 </div>
              </div>
-             <button 
-               onClick={fetchStats} 
-               className="px-5 py-2.5 bg-white border-2 border-slate-200 rounded-xl text-sm font-bold hover:bg-slate-50 hover:border-indigo-300 transition-all shadow-sm"
-             >
-                Refresh Data
-             </button>
+             <div className="flex items-center gap-3">
+                <button 
+                  onClick={() => {
+                    localStorage.removeItem('os_admin_auth');
+                    setIsAdminAuthenticated(false);
+                  }}
+                  className="px-5 py-2.5 bg-white border-2 border-red-100 text-red-600 rounded-xl text-sm font-bold hover:bg-red-50 transition-all shadow-sm"
+                >
+                  Logout
+                </button>
+                <button 
+                  onClick={fetchStats} 
+                  className="px-5 py-2.5 bg-indigo-600 text-white rounded-xl text-sm font-bold hover:bg-indigo-700 transition-all shadow-sm"
+                >
+                    Refresh Data
+                </button>
+             </div>
           </div>
 
           {/* Stats Overview Cards */}
@@ -393,7 +480,9 @@ function UpgradeRequestsTab({ onRefresh }) {
   const fetchRequests = async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/upgrade-requests?status=${filter}`);
+      const res = await fetch(`/api/admin/upgrade-requests?status=${filter}`, {
+        headers: { 'x-admin-password': 'tahmid' }
+      });
       const data = await res.json();
       setRequests(data.requests || []);
     } catch (error) {
@@ -410,7 +499,10 @@ function UpgradeRequestsTab({ onRefresh }) {
     try {
       const res = await fetch('/api/admin/upgrade-requests', {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
+        headers: { 
+          'Content-Type': 'application/json',
+          'x-admin-password': 'tahmid'
+        },
         body: JSON.stringify({ requestId, action, adminNote })
       });
 

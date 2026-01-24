@@ -6,12 +6,11 @@ import Form from '@/models/Form';
 import Order from '@/models/Order';
 import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
 
-export async function GET() {
+export async function GET(req) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get('admin_token');
-
-    if (!token || token.value !== 'OrderLink_admin_verified') {
+    // Security check
+    const adminPass = req.headers.get('x-admin-password');
+    if (adminPass !== 'tahmid') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
@@ -48,10 +47,9 @@ export async function GET() {
 
 export async function PUT(req) {
   try {
-    const cookieStore = await cookies();
-    const token = cookieStore.get('admin_token');
-
-    if (!token || token.value !== 'OrderLink_admin_verified') {
+    // Security check
+    const adminPass = req.headers.get('x-admin-password');
+    if (adminPass !== 'tahmid') {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
