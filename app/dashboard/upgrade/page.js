@@ -111,32 +111,21 @@ export default function UpgradePage() {
     }
   }, [userPlanData, inCooldown]);
 
-  const validateCoupon = async () => {
-    if (!couponCode.trim()) {
+  const validateCoupon = () => {
+    const code = couponCode.trim().toUpperCase();
+    if (!code) {
       toast.error("Please enter a coupon code");
       return;
     }
 
-    try {
-      const res = await fetch('/api/coupons/validate', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ code: couponCode })
-      });
-
-      const data = await res.json();
-
-      if (res.ok && data.valid) {
-        setCouponValid(true);
-        setCouponDiscount(data.discount);
-        toast.success(`Coupon applied!`);
-      } else {
-        setCouponValid(false);
-        setCouponDiscount(0);
-        toast.error(data.message || "Invalid coupon code");
-      }
-    } catch (error) {
-      toast.error("Failed to validate coupon");
+    if (code === 'SOHOJ100') {
+      setCouponValid(true);
+      setCouponDiscount(399);
+      toast.success("Coupon Valid! Final price is 100 TK");
+    } else {
+      setCouponValid(false);
+      setCouponDiscount(0);
+      toast.error("Wrong Coupon");
     }
   };
 
@@ -152,7 +141,8 @@ export default function UpgradePage() {
         body: JSON.stringify({
           ...paymentData,
           couponCode: couponValid ? couponCode : null,
-          amount: finalPrice
+          amount: finalPrice,
+          couponVerified: couponValid
         })
       });
 
@@ -358,7 +348,7 @@ export default function UpgradePage() {
                          <h2 className="text-xl font-bold text-slate-900 flex items-center justify-center gap-2"><QrCode className="w-6 h-6 text-emerald-600" /> Scan to Pay</h2>
                          <div className="bg-emerald-50 rounded-2xl p-6 border border-emerald-100">
                             <img src="/bkashQR.jpeg" alt="bKash QR" className="w-48 h-auto mx-auto rounded-lg shadow-sm border-4 border-white mb-4" />
-                            <p className="font-bold text-slate-900 text-lg mb-1">Send Money: <span className="text-emerald-700">৳৪৯৯</span></p>
+                            <p className="font-bold text-slate-900 text-lg mb-1">Send Money: <span className="text-emerald-700">৳{finalPrice}</span></p>
                             <p className="text-slate-600 font-medium text-sm">To: <span className="font-bold text-slate-900 select-all">01788675171</span> (Personal)</p>
                          </div>
                          <div className="bg-yellow-50 rounded-xl p-4 border border-yellow-200">

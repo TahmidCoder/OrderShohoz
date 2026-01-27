@@ -26,6 +26,10 @@ const UpgradeRequestSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
+  couponVerified: {
+    type: Boolean,
+    default: false
+  },
   status: {
     type: String,
     enum: ['pending', 'approved', 'rejected'],

@@ -329,62 +329,76 @@ export default function PublicOrderForm({ form, user }) {
     const total = (order.totalAmount || 0) + charge;
     const productName = order.formId?.productName || order.formId?.title || form.productName || form.title;
     
-    return `
-      <div style="font-family: sans-serif; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; background: white; line-height: 1.5;">
-        <div style="display: flex; justify-content: space-between; align-items: flex-start; border-bottom: 2px solid #f1f5f9; padding-bottom: 30px; margin-bottom: 40px;">
-          <div>
-            <div style="font-size: 24px; font-weight: 800; color: ${primaryColor}; display: flex; align-items: center; gap: 10px;">
-              ${branding.logo ? `<img src="${branding.logo}" style="height: 40px; width: auto;" />` : ''}
-              <span>${branding.businessName}</span>
-            </div>
-          </div>
-          <h1 style="font-size: 32px; font-weight: 800; color: #0f172a; margin: 0;">INVOICE</h1>
+   return `
+<div style="font-family: 'Inter', sans-serif; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; background: white; line-height: 1.2;">
+  
+  <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 40px;">
+    
+    <div style="display: flex; align-items: center; gap: 12px;">
+      ${branding.logo ? `<img src="${branding.logo}" style="height: 40px; width: auto; object-fit: contain; display: block;" />` : ''}
+      <span style="font-size: 22px; font-weight: 800; color: ${primaryColor}; margin: 0; padding: 0; line-height: 1;">
+        ${branding.businessName}
+      </span>
+    </div>
+
+    <h1 style="font-size: 22px; font-weight: 800; color: #0f172a; margin: 0; padding: 0; line-height: 1; text-transform: uppercase; letter-spacing: 1px;">
+      INVOICE
+    </h1>
+  </div>
+
+  <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-bottom: 40px;">
+    <div>
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px;">Billed To</div>
+      <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #f1f5f9; min-height: 80px;">
+        <strong style="font-size: 16px; color: #0f172a; display: block; margin-bottom: 4px;">${customer.name}</strong>
+        <span style="color: #64748b; font-size: 14px; display: block;">${customer.phone}</span>
+        <span style="color: #64748b; font-size: 14px; display: block;">${customer.address}</span>
+      </div>
+    </div>
+    <div>
+      <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px;">Order Info</div>
+      <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #f1f5f9; min-height: 80px;">
+        <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px;">
+          <span style="color: #64748b;">Order ID:</span> 
+          <strong style="color: #0f172a;">#${order._id.slice(-6).toUpperCase()}</strong>
         </div>
-        <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 40px; margin-bottom: 40px;">
-          <div>
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px;">Billed To</div>
-            <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #f1f5f9;">
-              <strong style="font-size: 16px; color: #0f172a;">${customer.name}</strong><br>
-              <span style="color: #64748b; font-size: 14px;">${customer.phone}</span><br>
-              <span style="color: #64748b; font-size: 14px;">${customer.address}</span>
-            </div>
-          </div>
-          <div>
-            <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 8px;">Order Info</div>
-            <div style="background: #f8fafc; padding: 20px; border-radius: 12px; border: 1px solid #f1f5f9;">
-              <div style="display: flex; justify-content: space-between;"><span>Order ID:</span> <strong>#${order._id.slice(-6).toUpperCase()}</strong></div>
-              <div style="display: flex; justify-content: space-between;"><span>Date:</span> <strong>${new Date(order.createdAt).toLocaleDateString()}</strong></div>
-            </div>
-          </div>
-        </div>
-        <table style="width: 100%; border-collapse: collapse;">
-          <thead>
-            <tr style="border-bottom: 2px solid #f1f5f9;">
-              <th style="text-align: left; padding: 12px; color: #64748b; font-size: 11px; text-transform: uppercase;">Description</th>
-              <th style="text-align: right; padding: 12px; color: #64748b; font-size: 11px; text-transform: uppercase;">Total</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <td style="padding: 16px 12px; border-bottom: 1px solid #f1f5f9;">
-                <strong style="color: #0f172a;">${productName}</strong>
-              </td>
-              <td style="padding: 16px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 700;">৳${order.totalAmount?.toLocaleString()}</td>
-            </tr>
-            <tr>
-              <td style="padding: 16px 12px; color: #64748b;">Delivery Charge</td>
-              <td style="padding: 16px 12px; text-align: right; font-weight: 600;">৳${charge.toLocaleString()}</td>
-            </tr>
-          </tbody>
-        </table>
-        <div style="display: flex; flex-direction: column; align-items: flex-end; margin-top: 30px; gap: 8px;">
-          <div style="display: flex; justify-content: space-between; width: 240px; font-size: 18px; font-weight: 800; color: ${primaryColor}; border-top: 2px solid #f1f5f9; padding-top: 8px;">
-            <span>Total</span>
-            <span>৳${total.toLocaleString()}</span>
-          </div>
+        <div style="display: flex; justify-content: space-between; font-size: 14px;">
+          <span style="color: #64748b;">Date:</span> 
+          <strong style="color: #0f172a;">${new Date(order.createdAt).toLocaleDateString()}</strong>
         </div>
       </div>
-    `;
+    </div>
+  </div>
+
+  <table style="width: 100%; border-collapse: collapse;">
+    <thead>
+      <tr style="border-bottom: 2px solid #f1f5f9;">
+        <th style="text-align: left; padding: 12px; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Description</th>
+        <th style="text-align: right; padding: 12px; color: #64748b; font-size: 11px; text-transform: uppercase; letter-spacing: 0.5px;">Total</th>
+      </tr>
+    </thead>
+    <tbody>
+      <tr>
+        <td style="padding: 20px 12px; border-bottom: 1px solid #f1f5f9;">
+          <strong style="color: #0f172a; font-size: 15px;">Product Price</strong>
+        </td>
+        <td style="padding: 20px 12px; border-bottom: 1px solid #f1f5f9; text-align: right; font-weight: 700; color: #0f172a; font-size: 15px;">৳${order.totalAmount?.toLocaleString()}</td>
+      </tr>
+      <tr>
+        <td style="padding: 16px 12px; color: #64748b; font-size: 14px;">Delivery Charge</td>
+        <td style="padding: 16px 12px; text-align: right; font-weight: 600; color: #0f172a; font-size: 14px;">৳${charge.toLocaleString()}</td>
+      </tr>
+    </tbody>
+  </table>
+
+  <div style="display: flex; flex-direction: column; align-items: flex-end; margin-top: 30px;">
+    <div style="display: flex; justify-content: space-between; width: 260px; font-size: 20px; font-weight: 800; color: ${primaryColor}; border-top: 3px solid #f1f5f9; padding-top: 15px;">
+      <span>Total Amount</span>
+      <span>৳${total.toLocaleString()}</span>
+    </div>
+  </div>
+</div>
+`;
   };
 
   const downloadInvoice = async (orderToDownload) => {

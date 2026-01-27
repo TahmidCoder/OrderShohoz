@@ -602,8 +602,15 @@ function UpgradeRequestsTab({ onRefresh }) {
                   </div>
 
                   {request.couponCode && (
-                    <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-50 border-2 border-yellow-200 text-yellow-800 rounded-lg text-xs font-black mb-3">
-                      <Tag className="w-3 h-3" /> Coupon: {request.couponCode}
+                    <div className="flex gap-2 mb-3">
+                      <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-yellow-50 border-2 border-yellow-200 text-yellow-800 rounded-lg text-xs font-black">
+                        <Tag className="w-3 h-3" /> Coupon: {request.couponCode}
+                      </div>
+                      {request.couponVerified && (
+                        <div className="inline-flex items-center gap-1.5 px-3 py-1 bg-emerald-50 border-2 border-emerald-200 text-emerald-800 rounded-lg text-xs font-black">
+                          <CheckCircle2 className="w-3 h-3" /> Coupon Verified
+                        </div>
+                      )}
                     </div>
                   )}
 

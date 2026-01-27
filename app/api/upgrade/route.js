@@ -12,7 +12,7 @@ export async function POST(req) {
     }
 
     await connectDB();
-    const { phone, trxId, refCode, couponCode, amount } = await req.json();
+    const { phone, trxId, refCode, couponCode, amount, couponVerified } = await req.json();
 
     const user = await User.findById(session.user.id);
     if (!user) {
@@ -44,6 +44,7 @@ export async function POST(req) {
       refCode,
       couponCode: couponCode ? couponCode.toUpperCase().trim() : null,
       amount: amount || 0,
+      couponVerified: couponVerified || false,
       status: 'pending'
     });
 
