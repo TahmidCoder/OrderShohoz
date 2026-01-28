@@ -58,7 +58,7 @@ export default function SignupPage() {
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
-              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
+              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mb-2">Create Account</h1>
             <p className="text-slate-600">Start managing orders smarter</p>
@@ -143,7 +143,7 @@ export default function SignupPage() {
                   required
                 />
               </div>
-              <p className="mt-2 text-[10px] text-slate-400 font-medium">This will be your unique URL: OrderShohoj.com/shop-name</p>
+              <p className="mt-2 text-[10px] text-slate-400 font-medium">This will be your unique URL: OrderShohoz.com/shop-name</p>
             </div>
 
             <button

@@ -57,10 +57,10 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
-              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
+              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
             </div>
             <h1 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h1>
-            <p className="text-slate-600">Sign in to your OrderShohoj account</p>
+            <p className="text-slate-600">Sign in to your OrderShohoz account</p>
           </div>
 
           {/* Error Message */}

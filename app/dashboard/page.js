@@ -628,7 +628,7 @@ export default function DashboardPage() {
                     <div className="flex items-center justify-between mb-4">
                         <div className="px-3 py-1 bg-white/20 backdrop-blur-md rounded-lg text-[10px] font-black uppercase tracking-widest">Enterprise Access</div>
                     </div>
-                    <h2 className="font-black text-2xl mb-2 leading-tight italic">Scale Better with OrderShohoj</h2>
+                    <h2 className="font-black text-2xl mb-2 leading-tight italic">Scale Better with OrderShohoz</h2>
                     <p className="text-white/70 text-sm mb-6 font-medium leading-relaxed">
                         Your business is growing! Unlock advanced analytics and multi-user support with Enterprise.
                     </p>

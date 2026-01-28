@@ -214,7 +214,7 @@ function OrdersContent() {
     const canUseCustomBranding = hasFeatureAccess(userPlan, 'customBranding');
     
     const branding = (canUseCustomBranding && session?.user?.branding) ? session.user.branding : {
-      businessName: 'OrderShohoj',
+      businessName: 'OrderShohoz',
       logo: '/logo.jpg',
       primaryColor: '#2563eb'
     };
@@ -311,7 +311,7 @@ function OrdersContent() {
     invoiceWindow.document.write(`
       <html>
         <head>
-          <title>OrderShohoj Invoice #${order._id.slice(-6).toUpperCase()}</title>
+          <title>OrderShohoz Invoice #${order._id.slice(-6).toUpperCase()}</title>
           <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
           <style>@page { margin: 0; }</style>
         </head>
@@ -375,7 +375,7 @@ function OrdersContent() {
     invoiceWindow.document.write(`
       <html>
         <head>
-          <title>Bulk Invoices - OrderShohoj</title>
+          <title>Bulk Invoices - OrderShohoz</title>
           <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700;800&display=swap" rel="stylesheet">
           <style>@page { margin: 0; }</style>
         </head>

@@ -111,9 +111,9 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         <div className="h-20 flex items-center justify-between px-6 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3">
             <div className="w-15 h-10 relative rounded-xl overflow-hidden shadow-sm">
-              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
+              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
             </div>
-            <span className="font-bold text-xl text-slate-900">OrderShohoj</span>
+            <span className="font-bold text-xl text-slate-900">OrderShohoz</span>
           </div>
           <button
             onClick={() => setIsMobileOpen(false)}
@@ -175,7 +175,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
             <p className="text-sm font-semibold text-slate-900 mb-1">Need help?</p>
             <p className="text-xs text-slate-600 mb-3">Contact our support team</p>
             <a 
-              href="https://m.me/ordersohoj" 
+              href="https://m.me/ordershohoz" 
               target="_blank" 
               rel="noopener noreferrer"
               className="block w-full text-center py-2 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"

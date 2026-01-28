@@ -67,7 +67,7 @@ mongod --dbpath=path/to/your/data/directory
 Create a `.env.local` file in the root directory:
 
 ```env
-MONGODB_URI=mongodb://localhost:27017/OrderLink
+MONGODB_URI=mongodb://localhost:27017/OrderShohoz
 NEXTAUTH_URL=http://localhost:3000
 NEXTAUTH_SECRET=your-secret-key-here
 

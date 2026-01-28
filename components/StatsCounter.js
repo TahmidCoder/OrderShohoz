@@ -91,7 +91,7 @@ export default function StatsCounter() {
             </span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            হাজার হাজার ব্যবসায় যোগ দিন যারা OrderLink এর সাথে এগিয়ে যাচ্ছে
+            হাজার হাজার ব্যবসায় যোগ দিন যারা OrderShohoz এর সাথে এগিয়ে যাচ্ছে
           </p>
         </motion.div>
 

@@ -10,8 +10,8 @@ const outfit = Outfit({
 });
 
 export const metadata = {
-  title: "OrderShohoj - Smart Order Management for Small Businesses",
-  description: "Simplify your order workflow with OrderShohoj. The all-in-one platform for Bangladeshi small businesses to manage orders, forms, and growth.",
+  title: "OrderShohoz - Smart Order Management for Small Businesses",
+  description: "Simplify your order workflow with OrderShohoz. The all-in-one platform for Bangladeshi small businesses to manage orders, forms, and growth.",
   icons: {
     icon: '/logo.jpg',
   }

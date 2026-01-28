@@ -20,32 +20,39 @@ export default function Navbar() {
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
-          <motion.div 
-            className="flex items-center gap-3 cursor-pointer group"
-            whileHover={{ scale: 1.02 }}
-          >
-            <div className="w-19 h-15 relative rounded-xl overflow-hidden">
-              <img src="/logo.jpg" alt="OrderShohoj Logo" className="object-cover w-full h-full" />
-            </div>
-            <span className="font-bold text-2xl tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
-              OrderShohoj
-            </span>
-          </motion.div>
+          <Link href="/">
+            <motion.div 
+              className="flex items-center gap-3 cursor-pointer group"
+              whileHover={{ scale: 1.02 }}
+            >
+              <div className="w-19 h-15 relative rounded-xl overflow-hidden">
+                <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
+              </div>
+              <span className="font-bold text-2xl tracking-tight bg-gradient-to-r from-slate-900 to-slate-700 bg-clip-text text-transparent">
+                OrderShohoz
+              </span>
+            </motion.div>
+          </Link>
 
           {/* Desktop Navigation */}
           <div className="hidden md:flex items-center gap-8">
-            {["ফিচারস", "প্রাইসিং", "যোগাযোগ"].map((item, i) => (
+            {[
+              { name: "ফিচারস", href: "/#features" },
+              { name: "প্রাইসিং", href: "/#pricing" },
+              { name: "আমাদের সম্পর্কে", href: "/about" },
+              { name: "যোগাযোগ", href: "/contact" }
+            ].map((item, i) => (
               <motion.div
-                key={item}
+                key={item.name}
                 initial={{ opacity: 0, y: -20 }}
                 animate={{ opacity: 1, y: 0 }}
                 transition={{ delay: i * 0.1 }}
               >
                 <Link 
-                  href={item === "প্রাইসিং" ? "#pricing" : "#"} 
+                  href={item.href} 
                   className="text-sm font-semibold text-slate-600 hover:text-blue-600 transition-colors relative group"
                 >
-                  {item}
+                  {item.name}
                   <span className="absolute -bottom-1 left-0 w-0 h-0.5 bg-gradient-to-r from-blue-600 to-indigo-600 group-hover:w-full transition-all duration-300" />
                 </Link>
               </motion.div>
@@ -97,13 +104,19 @@ export default function Navbar() {
           className="md:hidden border-t border-slate-200 bg-white/95 backdrop-blur-xl"
         >
           <div className="px-4 py-6 space-y-4">
-            {["ফিচারস", "প্রাইসিং", "যোগাযোগ"].map((item) => (
+            {[
+              { name: "ফিচারস", href: "/#features" },
+              { name: "প্রাইসিং", href: "/#pricing" },
+              { name: "আমাদের সম্পর্কে", href: "/about" },
+              { name: "যোগাযোগ", href: "/contact" }
+            ].map((item) => (
               <Link
-                key={item}
-                href={item === "প্রাইসিং" ? "#pricing" : "#"}
+                key={item.name}
+                href={item.href}
+                onClick={() => setMobileMenuOpen(false)}
                 className="block px-4 py-2 text-base font-semibold text-slate-700 hover:text-blue-600 hover:bg-blue-50 rounded-lg transition-colors"
               >
-                {item}
+                {item.name}
               </Link>
             ))}
             <div className="pt-4 space-y-3">
