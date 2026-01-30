@@ -11,8 +11,6 @@ import {
 import Link from "next/link";
 import { toast } from "sonner";
 
-import { UPGRADE_HIDDEN_MS } from "@/lib/planRestrictions";
-
 export default function UpgradePage() {
   const { data: session, update } = useSession();
   const router = useRouter();
@@ -23,11 +21,6 @@ export default function UpgradePage() {
   const [userPlanData, setUserPlanData] = useState(null);
   const [pendingRequest, setPendingRequest] = useState(null);
   const [rejectedRequest, setRejectedRequest] = useState(null);
-  const [inCooldown, setInCooldown] = useState(false);
-  
-  const [couponCode, setCouponCode] = useState("");
-  const [couponValid, setCouponValid] = useState(null);
-  const [couponDiscount, setCouponDiscount] = useState(0);
   
   const [paymentData, setPaymentData] = useState({
     phone: "",
@@ -35,8 +28,8 @@ export default function UpgradePage() {
     refCode: ""
   });
 
-  const basePrice = 499;
-  const finalPrice = Math.max(0, basePrice - couponDiscount);
+  const isFirstTime = userPlanData?.isFirstUpgrade;
+  const finalPrice = isFirstTime ? 100 : 499;
   const isPro = userPlanData?.plan === 'pro';
 
   const fetchUserPlanData = async () => {
@@ -60,16 +53,6 @@ export default function UpgradePage() {
           fetchUserPlanData(),
           fetch('/api/upgrade')
         ]);
-
-        if (planRes) {
-          const planData = planRes;
-          if (planData?.plan === 'pro' && planData?.planStartedAt) {
-            const elapsed = Date.now() - new Date(planData.planStartedAt).getTime();
-            if (elapsed < UPGRADE_HIDDEN_MS) {
-              setInCooldown(true);
-            }
-          }
-        }
 
         if (statusRes.ok) {
           const statusData = await statusRes.json();
@@ -98,36 +81,7 @@ export default function UpgradePage() {
     }
   }, [userPlanData]);
 
-  // Keep interval for real-time cooldown expiration
-  useEffect(() => {
-    if (userPlanData?.planStartedAt && userPlanData?.plan === 'pro') {
-      const interval = setInterval(() => {
-        const elapsed = Date.now() - new Date(userPlanData.planStartedAt).getTime();
-        if (elapsed >= UPGRADE_HIDDEN_MS && inCooldown) {
-          setInCooldown(false);
-        }
-      }, 5000);
-      return () => clearInterval(interval);
-    }
-  }, [userPlanData, inCooldown]);
 
-  const validateCoupon = () => {
-    const code = couponCode.trim().toUpperCase();
-    if (!code) {
-      toast.error("Please enter a coupon code");
-      return;
-    }
-
-    if (code === 'SOHOJ100') {
-      setCouponValid(true);
-      setCouponDiscount(399);
-      toast.success("Coupon Valid! Final price is 100 TK");
-    } else {
-      setCouponValid(false);
-      setCouponDiscount(0);
-      toast.error("Wrong Coupon");
-    }
-  };
 
   const handleTransactionSubmit = async (e) => {
     e.preventDefault();
@@ -140,9 +94,7 @@ export default function UpgradePage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           ...paymentData,
-          couponCode: couponValid ? couponCode : null,
           amount: finalPrice,
-          couponVerified: couponValid
         })
       });
 
@@ -183,27 +135,7 @@ export default function UpgradePage() {
     );
   }
 
-  // View: Cooldown (Already Upgraded recently)
-  if (inCooldown) {
-    return (
-      <div className="min-h-[60vh] flex items-center justify-center py-12 px-4 text-center">
-        <motion.div initial={{ opacity: 0, scale: 0.9 }} animate={{ opacity: 1, scale: 1 }} className="max-w-xl w-full bg-white rounded-3xl p-10 border border-slate-200 shadow-xl">
-          <div className="w-24 h-24 bg-indigo-100 rounded-full flex items-center justify-center mx-auto mb-8">
-            <Zap className="w-12 h-12 text-indigo-600 fill-indigo-600" />
-          </div>
-          <h2 className="text-3xl font-black text-slate-900 mb-4">You are already Pro!</h2>
-          <p className="text-lg text-slate-600 mb-8 leading-relaxed">
-            Congratulations! You are currently enjoying all Pro features. 
-            <br />
-            Upgrading again is not allowed at this time.
-          </p>
-          <Link href="/dashboard" className="inline-flex items-center gap-2 px-8 py-4 bg-slate-900 text-white font-bold rounded-xl hover:bg-slate-800 transition-all shadow-lg">
-            Go to Dashboard <ArrowRight className="w-5 h-5" />
-          </Link>
-        </motion.div>
-      </div>
-    );
-  }
+
 
   // View: Pending Request
   if (pendingRequest) {
@@ -284,7 +216,16 @@ export default function UpgradePage() {
       
       <div className="text-center mb-12">
         <h1 className="text-4xl font-black text-slate-900 mb-2">{isPro ? 'Extend Your Pro Plan' : 'Upgrade to Pro'}</h1>
-        <p className="text-slate-600">Complete the payment steps to unlock or extend Pro features</p>
+        <p className="text-slate-600 font-medium">Complete the payment steps to unlock or extend Pro features</p>
+        {userPlanData?.isFirstUpgrade && (
+          <motion.div 
+            initial={{ opacity: 0, y: 10 }}
+            animate={{ opacity: 1, y: 0 }}
+            className="mt-4 inline-block px-6 py-2 bg-emerald-100 text-emerald-700 rounded-full font-black text-sm border-2 border-emerald-200 animate-pulse"
+          >
+            🔥 First-Time Upgrade Offer: Only 100 BDT!
+          </motion.div>
+        )}
       </div>
 
       <div className="grid lg:grid-cols-3 gap-8">
@@ -295,8 +236,22 @@ export default function UpgradePage() {
                  <h3 className="text-2xl font-bold mb-1">Pro Plan</h3>
                  <p className="text-emerald-100 text-sm mb-6">Premium Access</p>
                  <div className="mb-6">
-                    <div className="text-4xl font-black">৳{finalPrice}</div>
-                    <span className="text-emerald-100 text-sm font-medium">/month</span>
+                    <div className="flex flex-col">
+                       {userPlanData?.isFirstUpgrade ? (
+                         <>
+                           <div className="flex items-center gap-2">
+                             <span className="text-lg line-through text-emerald-200 opacity-60">৳499</span>
+                             <div className="text-5xl font-black">৳100</div>
+                           </div>
+                           <span className="text-emerald-100 text-xs font-bold uppercase tracking-wider mt-1">First-time Special Offer</span>
+                         </>
+                       ) : (
+                         <>
+                           <div className="text-4xl font-black">৳499</div>
+                           <span className="text-emerald-100 text-sm font-medium">/month</span>
+                         </>
+                       )}
+                    </div>
                  </div>
                  <div className="space-y-3 pt-6 border-t border-white/20">
                     {["Unlimited Orders", "Unlimited Forms", "10 Images/Form", "Stock Management", "Advanced Analytics"].map((feat, i) => (
@@ -330,15 +285,17 @@ export default function UpgradePage() {
                             <label className="block text-sm font-semibold text-slate-700 mb-2">Your bKash Number</label>
                             <input type="tel" value={paymentData.phone} onChange={(e) => setPaymentData({...paymentData, phone: e.target.value})} placeholder="01XXXXXXXXX" className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-emerald-600 focus:outline-none font-bold text-lg" />
                          </div>
-                         <div className="bg-slate-50 p-4 rounded-xl border border-slate-200">
-                            <label className="block text-sm font-semibold text-slate-700 mb-2 flex items-center gap-2"><Tag className="w-4 h-4" /> Coupon Code</label>
-                            {/* এই কুপ্ন কুদ দিলে ইউজার ৩৯৯ টাকা ছার পাবে */}
-                            <p className="text-xs text-slate-500 mb-2">কুপন কোড থাকলে আপনি ৩৯৯ টাকা ছাড় পাবেন। আপনাকে ১০০ টাকা পেমেন্ট করতে হবে।</p>
-                            <div className="flex gap-2">
-                              <input type="text" value={couponCode} onChange={(e) => setCouponCode(e.target.value.toUpperCase())} disabled={couponValid} placeholder="Enter Code" className="flex-1 px-3 py-2 border border-slate-300 rounded-lg uppercase font-bold" />
-                              {!couponValid && <button onClick={validateCoupon} className="bg-slate-900 text-white px-4 py-2 rounded-lg font-bold text-sm hover:bg-slate-800">Apply</button>}
+                         <div className="bg-slate-50 p-6 rounded-2xl border-2 border-slate-200">
+                            <h3 className="text-lg font-bold text-slate-900 mb-2">Pricing Information</h3>
+                            <div className="flex justify-between items-center">
+                               <span className="text-slate-600 font-medium">Subscription Fee:</span>
+                               <span className="text-2xl font-black text-slate-900">৳{finalPrice}</span>
                             </div>
-                            {couponValid && <p className="text-xs font-bold text-emerald-600 mt-2">✓ Applied successfully</p>}
+                            {userPlanData?.isFirstUpgrade && (
+                              <p className="text-xs font-bold text-emerald-600 mt-2 flex items-center gap-1">
+                                <Sparkles className="w-3 h-3" /> ৳399 Discount applied automatically for your first upgrade!
+                              </p>
+                            )}
                          </div>
                       </motion.div>
                     )}

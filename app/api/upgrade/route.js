@@ -1,7 +1,7 @@
 import { auth } from '@/lib/auth';
 import User from '@/models/User';
 import UpgradeRequest from '@/models/UpgradeRequest';
-import Coupon from '@/models/Coupon';
+
 import connectDB from '@/lib/mongodb';
 
 export async function POST(req) {
@@ -12,12 +12,21 @@ export async function POST(req) {
     }
 
     await connectDB();
-    const { phone, trxId, refCode, couponCode, amount, couponVerified } = await req.json();
+    const { phone, trxId, refCode } = await req.json();
 
     const user = await User.findById(session.user.id);
     if (!user) {
       return Response.json({ error: 'User not found' }, { status: 404 });
     }
+
+    // Check if user has any previously approved upgrade requests
+    const approvedRequestCount = await UpgradeRequest.countDocuments({
+      userId: user._id,
+      status: 'approved'
+    });
+
+    const isFirstTime = approvedRequestCount === 0;
+    const requiredAmount = isFirstTime ? 100 : 499;
 
     // Save/Update user's phone number
     user.bkashNumber = phone;
@@ -36,15 +45,13 @@ export async function POST(req) {
       }, { status: 400 });
     }
 
-    // Create upgrade request - just save coupon code if provided (no validation)
+    // Create upgrade request
     const upgradeRequest = await UpgradeRequest.create({
       userId: user._id,
       phone,
       trxId,
       refCode,
-      couponCode: couponCode ? couponCode.toUpperCase().trim() : null,
-      amount: amount || 0,
-      couponVerified: couponVerified || false,
+      amount: requiredAmount,
       status: 'pending'
     });
 
@@ -52,7 +59,8 @@ export async function POST(req) {
       success: true,
       message: 'Upgrade request submitted successfully! Please wait for admin approval (usually within 24 hours).',
       requestId: upgradeRequest._id,
-      pending: true
+      pending: true,
+      isFirstTime
     });
 
   } catch (error) {

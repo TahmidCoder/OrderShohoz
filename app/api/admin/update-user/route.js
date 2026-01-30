@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
-import { PRO_DURATION_MS } from '@/lib/planRestrictions';
+import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
 
 export async function POST(req) {
   try {
@@ -32,9 +32,11 @@ export async function POST(req) {
          const isAlreadyPro = previousPlan === 'pro' && user.planExpiresAt && new Date(user.planExpiresAt) > new Date();
          const currentExpiry = isAlreadyPro ? new Date(user.planExpiresAt).getTime() : Date.now();
          
+         const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 60 * 1000;
+
          user.planStartedAt = new Date();
          // Stack duration
-         user.planExpiresAt = new Date(currentExpiry + PRO_DURATION_MS);
+         user.planExpiresAt = new Date(currentExpiry + durationMs);
          
          // Auto-set brand name to shop name if not already set
          if (!user.branding?.businessName) {
@@ -51,8 +53,9 @@ export async function POST(req) {
          user.planExpiresAt = null;
          user.planStartedAt = null;
          
-         // Note: Forms remain enabled, but user is subject to Free plan limits
-         // Order limits will be enforced by the orderLimitMiddleware
+         // Disable all forms on manual downgrade
+         const Form = (await import('@/models/Form')).default;
+         await Form.updateMany({ userId: user._id }, { isEnabled: false });
      }
 
      await user.save();

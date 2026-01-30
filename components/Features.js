@@ -12,7 +12,6 @@ export default function Features() {
     { icon: Calculator, title: "অটো ক্যালকুলেশন", desc: "ডেলিভারি চার্জ স্বয়ংক্রিয়", badge: "ভুল শূন্য", gradient: "from-purple-500 to-pink-500" },
     { icon: Clock, title: "সময় সাশ্রয়ী", desc: "ইনবক্স ম্যানেজ করার ঝামেলা নেই", badge: "৩০+ ঘণ্টা/মাস", gradient: "from-emerald-500 to-teal-500" },
     { icon: ShieldCheck, title: "ডাটা সিকিউরিটি", desc: "আপনার তথ্য সর্বদা নিরাপদ", badge: "ব্যাংক-লেভেল", gradient: "from-indigo-500 to-blue-600" },
-    { icon: Store, title: "কাস্টমার পোর্টাল", desc: "পেশাদার অভিজ্ঞতা", badge: "৫-স্টার রেটেড", gradient: "from-yellow-500 to-orange-500" },
     { icon: BarChart2, title: "সেলস অ্যানালিটিক্স", desc: "আপনার গ্রোথ ট্র্যাক করুন", badge: "রিয়েল-টাইম", gradient: "from-green-500 to-emerald-600" },
     { icon: Palette, title: "কাস্টম ব্র্যান্ডিং", desc: "নিজের মতো সাজান", badge: "প্রো ফিচার", gradient: "from-pink-500 to-rose-600" },
   ];

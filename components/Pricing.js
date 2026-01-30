@@ -120,10 +120,21 @@ export default function Pricing() {
               </div>
 
               {/* Price */}
-              <div className="mb-8">
+              <div className="mb-2">
                 <div className="flex items-baseline gap-2">
                   <span className="text-6xl font-extrabold bg-gradient-to-r from-emerald-600 to-teal-600 bg-clip-text text-transparent tracking-tight">৳৪৯৯</span>
                   <span className="text-slate-500 font-semibold">/মাস</span>
+                </div>
+              </div>
+
+              {/* Special Offer Highlight */}
+              <div className="mb-8 p-3 bg-emerald-50 border-2 border-emerald-200 rounded-2xl animate-pulse">
+                <div className="flex items-center gap-2 text-emerald-700">
+                  <Sparkles className="w-5 h-5 flex-shrink-0" />
+                  <div>
+                    <p className="text-sm font-black uppercase tracking-wider">স্পেশাল অফার!</p>
+                    <p className="text-lg font-extrabold">প্রথমবার আপগ্রেড মাত্র ৳১০০</p>
+                  </div>
                 </div>
               </div>
               

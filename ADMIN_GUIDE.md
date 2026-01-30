@@ -32,12 +32,11 @@ Navigate to: `/admin`
   - Current Plan (Free/Pro badge)
   - Forms count (X of Y based on plan limit)
   - Total orders (with monthly limit for Free users)
-  - Coupon used (if any)
   - Upgrade/Downgrade buttons
   - Expand button to see user's forms
 
 **Actions you can take:**
-1. **Search Users:** Type name, email, or coupon code
+1. **Search Users:** Type name or email
 2. **Upgrade to Pro:** Click "⬆ Upgrade" button
    - Sets plan to Pro
    - Grants 30 days access
@@ -65,7 +64,6 @@ Navigate to: `/admin`
     - Phone number
     - Transaction ID (trxId)
     - Reference code (refCode)
-    - Coupon code (if provided)
   - Request timestamp
 
 **Filters:**
@@ -78,9 +76,8 @@ Navigate to: `/admin`
 1. **Approve Request:**
    - Click "✓ Approve" button
    - User immediately becomes Pro
-   - Coupon is validated and applied (if valid)
-   - Coupon usage count incremented
-   - User gets 30 days Pro access
+   - Pricing logic is handled automatically (100 BDT for first-time)
+   - User gets Pro access (duration based on config)
    
 2. **Reject Request:**
    - Click "✗ Reject" button
@@ -88,21 +85,18 @@ Navigate to: `/admin`
    - Can add admin note (optional)
 
 **Important Notes:**
-- Coupons are NOT validated when user submits request
-- You validate the coupon during approval
-- If coupon is invalid/expired, it won't be applied but user still gets Pro
+- System automatically detects first-time upgrades for pricing
 - Only pending requests show action buttons
 
 ---
 
 ## Common Admin Tasks
 
-### Task 1: Approve an Upgrade Request
 1. Go to **Upgrade Requests** tab
 2. Click **Pending** filter
 3. Review payment details (trxId, phone, etc.)
-4. Verify payment received externally
-5. Check if coupon code is valid (if provided)
+4. Verify payment received externally (৳100 for first-time, ৳499 for renewals)
+5. Look for the "First-Time Upgrade" label to confirm pricing
 6. Click **✓ Approve**
 7. User is now Pro!
 
@@ -119,10 +113,7 @@ Navigate to: `/admin`
 3. Click **⬆ Upgrade** button
 4. User becomes Pro immediately
 
-### Task 4: Find Users Using a Specific Coupon
-1. Go to **Users** tab
-2. Type coupon code in search box
-3. All users who used that coupon will appear
+
 
 ### Task 5: Check Platform Statistics
 1. Go to **Overview** tab
@@ -140,7 +131,7 @@ Navigate to: `/admin`
 - **Max Orders:** 50 per month
 - **Analytics:** Hidden (but tracked internally)
 - **Customer Insights:** Hidden
-- **Features:** Basic dashboard, PDF invoices (with OrderLink branding)
+- **Features:** Basic dashboard, PDF invoices (with OrderShohoz branding)
 
 ### Pro Plan
 - **Max Forms:** Unlimited
@@ -161,8 +152,7 @@ Navigate to: `/admin`
 ### User upgraded but analytics still hidden
 **Solution:** User needs to refresh their dashboard. Analytics data from Free period will become visible.
 
-### Coupon not working during upgrade
-**This is expected!** Coupons are not validated when user submits request. You validate during approval.
+
 
 ### User wants refund after Pro upgrade
 1. Go to Users tab
@@ -202,9 +192,8 @@ Body: { requestId, action: 'approve' | 'reject', adminNote }
 
 1. **Always verify payment** before approving upgrade requests
 2. **Check transaction IDs** match your payment gateway records
-3. **Review coupon codes** - invalid coupons won't break the system but won't give discount
-4. **Monitor pending requests** daily to ensure quick turnaround
-5. **Use search** to quickly find users by name, email, or coupon
+3. **Monitor pending requests** daily to ensure quick turnaround
+5. **Use search** to quickly find users by name or email
 6. **Expand user rows** to see their form performance before making decisions
 
 ---

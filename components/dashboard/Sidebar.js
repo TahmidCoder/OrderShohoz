@@ -5,7 +5,6 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { getUserData } from "@/lib/userStorage";
-import { UPGRADE_HIDDEN_MS } from "@/lib/planRestrictions";
 import {
   Home,
   FileText,
@@ -21,7 +20,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
   const pathname = usePathname();
   const [isDesktop, setIsDesktop] = useState(true);
   const [loading, setLoading] = useState(true);
-  const [hideUpgrade, setHideUpgrade] = useState(true);
+  const [hideUpgrade, setHideUpgrade] = useState(true); // Hidden by default to prevent flashing
 
   useEffect(() => {
     const checkScreen = () => setIsDesktop(window.innerWidth >= 1024);
@@ -36,16 +35,10 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         return;
       }
 
-      if (user.plan === 'pro' && user.planStartedAt) {
-        const elapsed = Date.now() - new Date(user.planStartedAt).getTime();
-        if (elapsed < UPGRADE_HIDDEN_MS) {
-          setHideUpgrade(true);
-        } else {
-          setHideUpgrade(false);
-        }
-      } else if (user.plan === 'free') {
-        setHideUpgrade(false);
-      }
+      // Show upgrade link for Free users. 
+      // For Pro users, they can use the persistent top alert or navigate directly if needed.
+      // But let's show it if they are Free.
+      setHideUpgrade(user.plan === 'pro');
       setLoading(false);
     };
 

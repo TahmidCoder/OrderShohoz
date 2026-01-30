@@ -92,59 +92,19 @@ export default function PublicOrderForm({ form, user }) {
 
     const trackView = async () => {
       try {
-        const uniqueViewedKey = `os_uv_${form._id}`;
-        const lastViewKey = `os_v_${form._id}`;
-
-        const getCookie = (name) => {
-          const value = `; ${document.cookie}`;
-          const parts = value.split(`; ${name}=`);
-          if (parts.length === 2) return parts.pop().split(';').shift();
-        };
-
-        const setCookie = (name, value, hours) => {
-          let expires = "";
-          if (hours) {
-            const date = new Date();
-            date.setTime(date.getTime() + (hours * 60 * 60 * 1000));
-            expires = "; expires=" + date.toUTCString();
-          }
-          document.cookie = name + "=" + (value || "") + expires + "; path=/";
-        };
-
-        // Check if unique visitor (Lifetime cookie)
-        const hasUniquelyViewed = getCookie(uniqueViewedKey);
-        let isUniqueView = false;
-        
-        if (!hasUniquelyViewed) {
-          isUniqueView = true;
-          // New Unique Viewer - Lifetime cookie (10 years)
-          // Fire and forget to avoid blocking
-          fetch('/api/forms/stats', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ formId: form._id, type: 'uniqueView' })
-          }).catch(e => console.error('Unique view stats error', e));
-          
-          setCookie(uniqueViewedKey, 'true', 24 * 365 * 10); 
+        // Generate or get persistent visitorId
+        let visitorId = localStorage.getItem('os_vid');
+        if (!visitorId) {
+          visitorId = 'v_' + Math.random().toString(36).substring(2, 15) + Date.now().toString(36);
+          localStorage.setItem('os_vid', visitorId);
         }
 
-        // Check view cooldown (24h cookie)
-        const hasViewedIn24h = getCookie(lastViewKey);
-        
-        if (!hasViewedIn24h) {
-           // New View (or returning after 24h)
-           // Only send 'view' payload if we haven't already counted it as 'uniqueView'
-           // (Since 'uniqueView' already increments 'views' on the server)
-           if (!isUniqueView) {
-             fetch('/api/forms/stats', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ formId: form._id, type: 'view' })
-            }).catch(e => console.error('View stats error', e));
-           }
-
-          setCookie(lastViewKey, 'true', 24);
-        }
+        // Send tracking request - Server handles 24h throttle and unique visitor logic
+        await fetch('/api/forms/stats', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ formId: form._id, type: 'view', visitorId })
+        });
 
       } catch (error) {
         console.error('Tracking failed', error);
@@ -472,7 +432,11 @@ export default function PublicOrderForm({ form, user }) {
     fetch('/api/forms/stats', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ formId: form._id, type: 'click' })
+      body: JSON.stringify({ 
+        formId: form._id, 
+        type: 'click', 
+        visitorId: localStorage.getItem('os_vid') 
+      })
     }).catch(err => console.error('Click tracking failed'));
 
     try {

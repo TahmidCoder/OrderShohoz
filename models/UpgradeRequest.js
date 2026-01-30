@@ -18,17 +18,10 @@ const UpgradeRequestSchema = new mongoose.Schema({
     type: String,
     required: true
   },
-  couponCode: {
-    type: String,
-    default: null
-  },
+
   amount: {
     type: Number,
     default: 0
-  },
-  couponVerified: {
-    type: Boolean,
-    default: false
   },
   status: {
     type: String,

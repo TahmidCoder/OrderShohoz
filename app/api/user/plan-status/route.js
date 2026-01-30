@@ -18,11 +18,21 @@ export async function GET(req) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
     }
 
+    const isFirstUpgrade = await (async () => {
+      const UpgradeRequest = (await import('@/models/UpgradeRequest')).default;
+      const approvedCount = await UpgradeRequest.countDocuments({
+        userId: user._id,
+        status: 'approved'
+      });
+      return approvedCount === 0;
+    })();
+
     return NextResponse.json({
       plan: user.plan,
       planStartedAt: user.planStartedAt,
       planExpiresAt: user.planExpiresAt,
-      bkashNumber: user.bkashNumber
+      bkashNumber: user.bkashNumber,
+      isFirstUpgrade
     });
 
   } catch (error) {

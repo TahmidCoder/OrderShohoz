@@ -22,7 +22,7 @@ const FormStatSchema = new mongoose.Schema({
   timestamps: true
 });
 
-// Compound index for efficient searching
 FormStatSchema.index({ formId: 1, date: 1 }, { unique: true });
 
 export default mongoose.models.FormStat || mongoose.model('FormStat', FormStatSchema);
+

@@ -6,32 +6,34 @@ import { NextResponse } from 'next/server';
 export async function POST(req) {
   try {
     await dbConnect();
-    const { formId, type } = await req.json();
-
+    const { formId, type, visitorId } = await req.json();
     if (!formId) return NextResponse.json({ error: 'Form ID required' }, { status: 400 });
 
     const today = new Date().toISOString().split('T')[0];
+    
+    // Default increments
+    const formUpdate = { $inc: {} };
+    const dailyUpdate = { $inc: {} };
 
-    // Global counters on Form document
-    const update = {};
-    if (type === 'view') update.$inc = { views: 1 };
-    if (type === 'click') update.$inc = { clicks: 1 };
-
-    if (Object.keys(update).length > 0) {
-      await Form.findByIdAndUpdate(formId, update);
+    if (type === 'view') {
+      formUpdate.$inc.views = 1;
+      dailyUpdate.$inc.views = 1;
+    } else if (type === 'click') {
+      formUpdate.$inc.clicks = 1;
+      dailyUpdate.$inc.clicks = 1;
     }
 
-    // Daily counters on FormStat model
-    const dailyUpdate = {};
-    if (type === 'view') dailyUpdate.$inc = { views: 1 };
-    if (type === 'click') dailyUpdate.$inc = { clicks: 1 };
+    // Apply updates if any increments were set
+    if (formUpdate.$inc && Object.keys(formUpdate.$inc).length > 0) {
+      await Form.findByIdAndUpdate(formId, formUpdate);
+    }
 
-    if (Object.keys(dailyUpdate).length > 0) {
-        await FormStat.findOneAndUpdate(
-            { formId, date: today },
-            dailyUpdate,
-            { upsert: true, new: true }
-        );
+    if (Object.keys(dailyUpdate.$inc).length > 0) {
+      await FormStat.findOneAndUpdate(
+        { formId, date: today },
+        dailyUpdate,
+        { upsert: true, new: true }
+      );
     }
 
     return NextResponse.json({ success: true });

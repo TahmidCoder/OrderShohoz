@@ -44,10 +44,7 @@ const UserSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
-  couponUsed: {
-    code: String,
-    usedAt: Date
-  },
+
   branding: {
     businessName: String,
     logo: String,

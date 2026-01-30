@@ -67,12 +67,9 @@ export default async function OrderPage({ params }) {
           <div className="w-20 h-20 bg-red-100 rounded-full flex items-center justify-center mx-auto mb-6">
             <AlertCircle className="w-10 h-10 text-red-600" />
           </div>
-          <h1 className="text-3xl font-black text-slate-900 mb-4">Form Temporarily Disabled</h1>
+          <h1 className="text-3xl font-black text-slate-900 mb-4">Form Disabled</h1>
           <p className="text-slate-600 mb-6">
-            This order form is currently not accepting new orders. Please check back later or contact the merchant directly.
-          </p>
-          <p className="text-sm text-slate-500">
-            If you're the owner, please check your subscription status.
+            This form is currently disabled for some reason.
           </p>
         </div>
       </div>

@@ -104,6 +104,11 @@ export default function MyFormsPage() {
                 <h3 className="text-lg font-bold text-slate-900 group-hover:text-blue-600 transition-colors line-clamp-2">
                   {form.title}
                 </h3>
+                {!form.isEnabled && (
+                  <span className="px-2 py-1 bg-red-100 text-red-600 text-[10px] font-black uppercase rounded-lg border border-red-200 shrink-0">
+                    Disabled
+                  </span>
+                )}
               </div>
 
               <div className="space-y-2 mb-6">
@@ -114,6 +119,12 @@ export default function MyFormsPage() {
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Total Orders:</span>
                   <span className="font-bold text-blue-600 px-2 py-0.5 bg-blue-50 rounded-lg">{form.orderCount || 0}</span>
+                </div>
+                <div className="flex items-center justify-between text-sm">
+                  <span className="text-slate-600">Conversion:</span>
+                  <span className="font-bold text-emerald-600 px-2 py-0.5 bg-emerald-50 rounded-lg">
+                    {form.views > 0 ? ((form.orderCount / form.views) * 100).toFixed(1) : 0}%
+                  </span>
                 </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Created:</span>

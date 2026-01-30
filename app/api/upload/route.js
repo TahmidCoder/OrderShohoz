@@ -23,7 +23,7 @@ export async function POST(req) {
     const result = await new Promise((resolve, reject) => {
       const uploadStream = cloudinary.uploader.upload_stream(
         { 
-          folder: 'OrderLink/products',
+          folder: 'OrderShohoz',
           transformation: [
             { width: 1200, crop: "limit" },
             { quality: "auto" },

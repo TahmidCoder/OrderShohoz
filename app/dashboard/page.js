@@ -82,12 +82,12 @@ export default function DashboardPage() {
     revenue: 0,
     clicks: 0,
     views: 0,
-    uniqueCustomers: null,
+    conversionRate: 0,
     todaysStats: {
         orders: 0,
         revenue: 0,
         views: 0,
-        clicks: 0
+        conversionRate: 0,
     },
     chartData: [],
     busiestDay: { date: 'N/A', count: 0 },
@@ -179,20 +179,21 @@ export default function DashboardPage() {
       trend: stats.todaysStats?.revenue > 0 ? `+৳${stats.todaysStats.revenue}` : null
     },
     {
-      label: "Total Visitors",
-      sublabel: "Total Views",
-      value: stats.views || 0,
+      label: "Conversion Rate",
+      sublabel: "Orders / Views",
+      value: `${stats.conversionRate || 0}%`,
       icon: TrendingUp,
       color: "blue",
-      trend: stats.todaysStats?.views > 0 ? `+${stats.todaysStats.views} today` : null,
+      trend: stats.todaysStats?.conversionRate > 0 ? `${stats.todaysStats.conversionRate}% today` : null,
       proBadge: true
     },
     {
-      label: "Unique Customers",
-      sublabel: "Different Buyers",
-      value: stats.uniqueCustomers !== null ? stats.uniqueCustomers : "🔒",
+      label: "Form Views",
+      sublabel: "Total Traffic",
+      value: stats.views || 0,
       icon: Users,
       color: "orange",
+      trend: stats.todaysStats?.views > 0 ? `+${stats.todaysStats.views} today` : null,
       proBadge: true
     },
     {
@@ -317,7 +318,9 @@ export default function DashboardPage() {
             >
               <option value="all">All Form Sources</option>
               {forms.map(form => (
-                <option key={form._id} value={form._id}>{form.title}</option>
+                <option key={form._id} value={form._id}>
+                  {form.title} {!form.isEnabled && '(Disabled)'}
+                </option>
               ))}
             </select>
           </div>
@@ -492,9 +495,9 @@ export default function DashboardPage() {
                                 <div className="bg-slate-50/50 p-6 rounded-3xl border border-slate-100 group transition-all hover:bg-white hover:shadow-xl hover:shadow-slate-100">
                                     <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
                                         <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse" />
-                                        Today's Clicks
+                                        Today's Conversion
                                     </p>
-                                    <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.clicks || 0}</h3>
+                                    <h3 className="text-3xl font-black text-slate-900">{stats.todaysStats?.conversionRate || 0}%</h3>
                                 </div>
                               </>
                             ) : (
@@ -517,11 +520,11 @@ export default function DashboardPage() {
                                       <p className="text-xs font-black text-slate-600">🔒 Pro Only</p>
                                     </div>
                                   </div>
-                                  <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
-                                    <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse opacity-20" />
-                                    Today's Clicks
-                                  </p>
-                                  <h3 className="text-3xl font-black text-slate-400">***</h3>
+                                    <p className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 flex items-center gap-2">
+                                        <div className="w-1.5 h-1.5 rounded-full bg-violet-500 animate-pulse opacity-20" />
+                                        Today's Conversion
+                                    </p>
+                                    <h3 className="text-3xl font-black text-slate-400">***</h3>
                                 </Link>
                               </>
                             )}

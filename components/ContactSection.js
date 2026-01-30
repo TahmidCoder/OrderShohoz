@@ -66,7 +66,7 @@ export default function ContactSection() {
                   </div>
                   <div>
                     <div className="text-sm text-slate-500 font-medium">অফিস</div>
-                    <div className="text-slate-900 font-bold">ঢাকা, বাংলাদেশ।</div>
+                    <div className="text-slate-900 font-bold">সিলেট, বাংলাদেশ।</div>
                   </div>
                 </div>
               </div>

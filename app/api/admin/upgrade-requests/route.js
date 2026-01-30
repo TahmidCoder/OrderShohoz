@@ -2,8 +2,7 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import UpgradeRequest from '@/models/UpgradeRequest';
 import User from '@/models/User';
-import Coupon from '@/models/Coupon';
-import { PRO_DURATION_MS } from '@/lib/planRestrictions';
+import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
 
 // GET all upgrade requests
 export async function GET(req) {
@@ -29,7 +28,20 @@ export async function GET(req) {
       .sort({ createdAt: -1 })
       .lean();
 
-    return NextResponse.json({ requests });
+    // Add isFirstUpgrade flag to each request
+    const enhancedRequests = await Promise.all(requests.map(async (request) => {
+      const prevApprovedCount = await UpgradeRequest.countDocuments({
+        userId: request.userId?._id,
+        status: 'approved',
+        _id: { $ne: request._id }
+      });
+      return {
+        ...request,
+        isFirstUpgrade: prevApprovedCount === 0
+      };
+    }));
+
+    return NextResponse.json({ requests: enhancedRequests });
 
   } catch (error) {
     console.error('Get upgrade requests error:', error);
@@ -74,29 +86,18 @@ export async function POST(req) {
       
       const currentExpiry = isAlreadyPro ? new Date(user.planExpiresAt).getTime() : Date.now();
       
+      // Calculate duration in MS: PRO_DURATION_DAYS * 60 * 1000 (Testing: 30 minutes)
+      const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 60 * 1000;
+
       user.plan = 'pro';
       user.planStartedAt = new Date();
-      // Stack duration: currentExpiry + PRO_DURATION_MS
-      user.planExpiresAt = new Date(currentExpiry + PRO_DURATION_MS);
+      // Stack duration
+      user.planExpiresAt = new Date(currentExpiry + durationMs);
 
       // Auto-set brand name to shop name if not already set
       if (!user.branding?.businessName) {
         user.branding = user.branding || {};
         user.branding.businessName = user.shopName || user.name;
-      }
-
-      // Handle coupon if provided
-      if (upgradeRequest.couponCode) {
-        const coupon = await Coupon.findOne({ code: upgradeRequest.couponCode });
-        if (coupon && coupon.isActive && coupon.usedCount < coupon.maxUses) {
-          coupon.usedCount += 1;
-          await coupon.save();
-
-          user.couponUsed = {
-            code: coupon.code,
-            usedAt: new Date()
-          };
-        }
       }
 
       await user.save();
@@ -113,6 +114,13 @@ export async function POST(req) {
     upgradeRequest.adminNote = adminNote || '';
     upgradeRequest.processedAt = new Date();
     await upgradeRequest.save();
+
+    // AUTO-CLEANUP: Remove all OTHER requests for this user (pending, approved, or rejected)
+    // This keeps the database clean and avoids duplicate entries in the admin panel.
+    await UpgradeRequest.deleteMany({
+      userId: user._id,
+      _id: { $ne: upgradeRequest._id }
+    });
 
     return NextResponse.json({ 
       success: true, 

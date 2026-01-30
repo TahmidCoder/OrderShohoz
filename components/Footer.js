@@ -9,13 +9,9 @@ export default function Footer() {
     Product: [
       { name: "ফিচারস", href: "/#features" },
       { name: "প্রাইসিং", href: "/#pricing" },
-      { name: "সিকিউরিটি", href: "#" },
-      { name: "রোডম্যাপ", href: "#" }
     ],
     Company: [
       { name: "আমাদের সম্পর্কে", href: "/about" },
-      { name: "ব্লগ", href: "#" },
-      { name: "ক্যারিয়ার", href: "#" },
       { name: "যোগাযোগ", href: "/contact" }
     ],
     Resources: [
@@ -86,7 +82,7 @@ export default function Footer() {
               </div>
               <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
                 <MapPin className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">Dhaka, Bangladesh</span>
+                <span className="text-sm">Sylhet, Bangladesh</span>
               </div>
             </div>
           </div>
@@ -116,21 +112,13 @@ export default function Footer() {
         <div className="pt-8 border-t border-slate-700/50">
           <div className="flex flex-col md:flex-row justify-between items-center gap-4">
             <p className="text-slate-400 text-sm">
-              &copy; {new Date().getFullYear()} OrderShohoz. সর্বস্বত্ব সংরক্ষিত। বাংলাদেশে 💙 দিয়ে তৈরি
+              &copy; {new Date().getFullYear()} OrderShohoz. সর্বস্বত্ব সংরক্ষিত। বাংলাদেশি ডেভেলপার দিয়ে তৈরি
             </p>
-            
-            {/* Social Icons */}
-            <div className="flex items-center gap-4">
-              {["Facebook", "Twitter", "LinkedIn", "Instagram"].map((social) => (
-                <button
-                  key={social}
-                  className="w-10 h-10 rounded-full bg-slate-800/50 border border-slate-700 hover:bg-slate-700 hover:border-blue-500 hover:text-blue-400 transition-all group flex items-center justify-center"
-                  aria-label={social}
-                >
-                  <span className="text-xs font-bold">{social[0]}</span>
-                </button>
-              ))}
-            </div>
+            {/* Email */}
+           <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
+                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
+                <span className="text-sm">support@OrderShohoz.com</span>
+              </div>
           </div>
         </div>
       </div>

@@ -133,6 +133,10 @@ export async function GET(req) {
       todayClicks = allDailyStats.reduce((sum, s) => sum + (s.clicks || 0), 0);
     }
 
+    // Calculate Conversion Rate
+    const conversionRate = views > 0 ? ((totalOrders / views) * 100).toFixed(1) : 0;
+    const todayConversionRate = todayViews > 0 ? ((todayOrders / todayViews) * 100).toFixed(1) : 0;
+
     // Calculate busiest day
     let busiestDay = { date: 'N/A', count: 0 };
     if (dailyOrders.length > 0) {
@@ -173,10 +177,12 @@ export async function GET(req) {
         orders: todayOrders,
         revenue: (todayRevenueResult[0]?.total || 0) + (todayRevenueResult[0]?.delivery || 0),
         views: showAnalytics ? todayViews : 0,
+        conversionRate: showAnalytics ? parseFloat(todayConversionRate) : 0,
         clicks: showAnalytics ? todayClicks : 0
       },
       busiestDay,
       views: showAnalytics ? views : 0, // Hide if Free plan
+      conversionRate: showAnalytics ? parseFloat(conversionRate) : 0,
       clicks: showAnalytics ? clicks : 0,
       uniqueCustomers: showCustomerInsights ? uniqueCustomers : null, // Pro only
       stockInfo,
@@ -185,6 +191,7 @@ export async function GET(req) {
       // Internal tracking (always available for backend)
       _internal: {
         actualViews: views,
+        actualConversionRate: parseFloat(conversionRate),
         actualClicks: clicks,
         actualUniqueCustomers: uniqueCustomers
       }

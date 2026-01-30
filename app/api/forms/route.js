@@ -23,7 +23,7 @@ export async function GET(req) {
     // Parallel processing for performance
     const formsWithOrderCount = await Promise.all(forms.map(async (form) => {
         const orderCount = await Order.countDocuments({ formId: form._id });
-        return { ...form, orderCount };
+        return { ...form, orderCount, views: form.views || 0 };
     }));
 
     return NextResponse.json({ forms: formsWithOrderCount }, { status: 200 });

@@ -23,29 +23,30 @@ export default function SubscriptionAlert() {
 
   if (!subStatus || subStatus.plan !== 'pro') return null;
   
-  const { daysRemaining } = subStatus;
-  
-  if (daysRemaining !== null && daysRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS && daysRemaining > 0) {
+  if (subStatus.secondsRemaining !== null && subStatus.secondsRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS * 60 && subStatus.secondsRemaining > 0) {
+    const minutes = Math.floor(subStatus.secondsRemaining / 60);
+    const seconds = subStatus.secondsRemaining % 60;
+    
     return (
-      <div className="bg-red-50 border-b border-red-100 px-6 py-3 flex items-center justify-between animate-in slide-in-from-top duration-500">
-        <div className="flex items-center gap-3">
-          <div className="bg-red-100 p-2 rounded-lg text-red-600">
-            <AlertTriangle className="w-4 h-4" />
+      <div className="bg-gradient-to-r from-red-600 via-orange-600 to-red-600 text-white px-6 py-4 flex items-center justify-between shadow-2xl relative z-50 animate-pulse">
+        <div className="flex items-center gap-4">
+          <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
+            <AlertTriangle className="w-5 h-5 text-white" />
           </div>
           <div>
-            <p className="text-sm font-bold text-red-900">
-              Subscription Alert: <span className="underline">{daysRemaining} {daysRemaining === 1 ? 'minute' : 'minutes'} remaining</span>
+            <p className="text-base font-black tracking-tight text-white leading-tight">
+              PRO SUBSCRIPTION EXPIRING SOON!
             </p>
-            <p className="text-[10px] font-medium text-red-700">
-              Extend your plan now to avoid interruption of service.
+            <p className="text-xs font-bold text-white/90">
+              Only {minutes}m {seconds}s remaining. Upgrade to prevent your forms from being disabled.
             </p>
           </div>
         </div>
         <Link 
           href="/dashboard/upgrade" 
-          className="px-4 py-2 bg-red-600 text-white text-xs font-black rounded-xl shadow-lg shadow-red-500/20 hover:bg-red-700 transition-all flex items-center gap-2"
+          className="px-6 py-2.5 bg-white text-red-600 text-sm font-black rounded-xl shadow-xl hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap"
         >
-          <Crown className="w-3 h-3" /> Upgrade Now
+          <Crown className="w-4 h-4" /> UPGRADE NOW
         </Link>
       </div>
     );

@@ -78,8 +78,7 @@ export async function GET(req) {
              forms: userForms,
              totalOrders: totalOrders,
              maxForms: getMaxForms(user.plan),
-             maxOrders: getMaxOrders(user.plan),
-             couponUsed: user.couponUsed
+             maxOrders: getMaxOrders(user.plan)
          };
      });
 
