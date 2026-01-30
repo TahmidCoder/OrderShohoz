@@ -76,9 +76,9 @@ export default function PublicOrderForm({ form, user }) {
 
   const getPaymentLogo = (method) => {
     switch(method) {
-      case 'bkash': return "https://upload.wikimedia.org/wikipedia/commons/thumb/8/8c/BKash_Logo.svg/512px-BKash_Logo.svg.png";
-      case 'nogod': return "https://www.tbsnews.net/sites/default/files/styles/infographic/public/images/2021/04/01/nagad-logo.png";
-      case 'rocket': return "https://seeklogo.com/images/D/dutch-bangla-rocket-logo-B4D1CC458D-seeklogo.com.png";
+      case 'bkash': return "https://www.logo.wine/a/logo/BKash/BKash-Icon-Logo.wine.svg";
+      case 'nogod': return "https://www.logo.wine/a/logo/Nagad/Nagad-Vertical-Logo.wine.svg";
+      case 'rocket': return "https://images.seeklogo.com/logo-png/31/1/dutch-bangla-rocket-logo-png_seeklogo-317692.png";
       default: return null;
     }
   };
@@ -934,7 +934,7 @@ export default function PublicOrderForm({ form, user }) {
                             <input type="radio" checked={isSelected} onChange={() => setPaymentMethod(pm)} className="w-4 h-4" style={{ accentColor: methodColor }} />
                             <span className="text-sm font-bold">{methodLabel} (Manual)</span>
                           </div>
-                          {getPaymentLogo(pm) && <img src={getPaymentLogo(pm)} className="h-4 w-auto" alt={pm} />}
+                          {getPaymentLogo(pm) && <img src={getPaymentLogo(pm)} className="h-10 w-auto" alt={pm} />}
                         </label>
 
                         {isSelected && (

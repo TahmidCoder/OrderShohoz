@@ -173,9 +173,9 @@ export default function CreateFormPage() {
   const router = useRouter();
   const [loading, setLoading] = useState(false);
   const [activeId, setActiveId] = useState(null);
-  const [uploading, setUploading] = useState(false);
   const [isMounted, setIsMounted] = useState(false);
   const [userPlan, setUserPlan] = useState('free');
+  const [selectedFiles, setSelectedFiles] = useState([]); // { file, preview }
 
   useEffect(() => {
     setIsMounted(true);
@@ -273,62 +273,50 @@ export default function CreateFormPage() {
     setFormData({ ...formData, fields: newFields });
   };
 
-  const handleImageUpload = async (e) => {
+  const handleImageUpload = (e) => {
     const files = Array.from(e.target.files);
     if (files.length === 0) return;
 
     const limit = getMaxImages(userPlan);
-    const availableSlots = limit - formData.images.length;
+    const totalCurrent = formData.images.length + selectedFiles.length;
+    const availableSlots = limit - totalCurrent;
 
     if (availableSlots <= 0) {
         toast.error(`You have reached the limit of ${limit} images. ${userPlan === 'free' ? 'Upgrade to Pro for more.' : ''}`);
         return;
     }
 
-    const filesToUpload = files.slice(0, availableSlots);
+    const filesToAdd = files.slice(0, availableSlots);
     if (files.length > availableSlots) {
-        toast.info(`Only ${availableSlots} images can be added. Others were skipped.`);
+        toast.info(`Only ${availableSlots} more images can be added. Others were skipped.`);
     }
 
-    setUploading(true);
+    const newFiles = filesToAdd.map(file => ({
+      file,
+      preview: URL.createObjectURL(file)
+    }));
+
+    setSelectedFiles(prev => [...prev, ...newFiles]);
     
-    try {
-      for (const file of filesToUpload) {
-        // Compress image before upload
-        let uploadFile = file;
-        try {
-          uploadFile = await compressImage(file, { maxWidth: 1200, quality: 0.7 });
-        } catch (err) {
-          console.error('Compression failed, using original', err);
-        }
-
-        const data = new FormData();
-        data.append('file', uploadFile);
-
-        const res = await fetch('/api/upload', {
-          method: 'POST',
-          body: data
-        });
-        const json = await res.json();
-        if (res.ok) {
-          setFormData(prev => ({ ...prev, images: [...prev.images, json.url] }));
-        } else {
-          toast.error(json.error || 'Upload failed');
-        }
-      }
-      toast.success(`${filesToUpload.length} image(s) uploaded`);
-    } catch (error) {
-      toast.error('Upload failed');
-    } finally {
-      setUploading(false);
-    }
+    // Reset input
+    e.target.value = '';
   };
 
-  const removeImage = (index) => {
-    setFormData(prev => ({
-       ...prev,
-       images: prev.images.filter((_, i) => i !== index)
-    }));
+  const removeImage = (id, isLocal = false) => {
+    if (isLocal) {
+      setSelectedFiles(prev => {
+        const fileToRemove = prev[id];
+        if (fileToRemove?.preview) {
+          URL.revokeObjectURL(fileToRemove.preview);
+        }
+        return prev.filter((_, i) => i !== id);
+      });
+    } else {
+      setFormData(prev => ({
+         ...prev,
+         images: prev.images.filter((_, i) => i !== id)
+      }));
+    }
   };
 
   const handleSubmit = async (e) => {
@@ -343,7 +331,7 @@ export default function CreateFormPage() {
       return;
     }
     
-    if (formData.images.length === 0) {
+    if (formData.images.length === 0 && selectedFiles.length === 0) {
       toast.error('Please upload at least one product image');
       return;
     }
@@ -365,6 +353,42 @@ export default function CreateFormPage() {
     }
 
     setLoading(true);
+
+    let uploadedImageUrls = [...formData.images];
+
+    // Upload local files if any
+    if (selectedFiles.length > 0) {
+      const uploadToast = toast.loading(`Uploading ${selectedFiles.length} images...`);
+      try {
+        for (const item of selectedFiles) {
+          let uploadFile = item.file;
+          try {
+            uploadFile = await compressImage(item.file, { maxWidth: 1200, quality: 0.7 });
+          } catch (err) {
+            console.error('Compression failed', err);
+          }
+
+          const data = new FormData();
+          data.append('file', uploadFile);
+
+          const res = await fetch('/api/upload', {
+            method: 'POST',
+            body: data
+          });
+          
+          if (!res.ok) throw new Error('One or more images failed to upload');
+          const json = await res.json();
+          uploadedImageUrls.push(json.url);
+        }
+        toast.dismiss(uploadToast);
+      } catch (error) {
+        toast.error(error.message);
+        toast.dismiss(uploadToast);
+        setLoading(false);
+        return;
+      }
+    }
+
     // Sanitize fields: flush pending options and assign order
     const orderedFields = formData.fields.map((f, i) => {
       const finalOptions = [...(f.options || [])];
@@ -379,7 +403,11 @@ export default function CreateFormPage() {
       const res = await fetch('/api/forms', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...formData, fields: orderedFields })
+        body: JSON.stringify({ 
+          ...formData, 
+          images: uploadedImageUrls,
+          fields: orderedFields 
+        })
       });
 
       const data = await res.json();
@@ -462,17 +490,32 @@ export default function CreateFormPage() {
              <div className="flex items-center justify-between mb-4">
                <h3 className="font-bold text-slate-900">Product Images</h3>
                <span className="text-xs font-medium text-slate-500">
-                 {formData.images.length} / {!isMounted ? '...' : getMaxImages(userPlan)}
+                 {formData.images.length + selectedFiles.length} / {!isMounted ? '...' : getMaxImages(userPlan)}
                </span>
              </div>
              
              <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
                 {formData.images.map((url, i) => (
-                  <div key={i} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200">
+                  <div key={`url-${i}`} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm">
                     <img src={url} alt="Product" className="w-full h-full object-cover" />
                     <button 
-                      onClick={() => removeImage(i)}
-                      className="absolute top-1 right-1 bg-red-500 text-white p-1 rounded-full opacity-0 group-hover:opacity-100 transition-opacity"
+                      onClick={() => removeImage(i, false)}
+                      className="absolute top-2 right-2 bg-red-500/90 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-lg backdrop-blur-sm"
+                    >
+                      <X className="w-3 h-3" />
+                    </button>
+                  </div>
+                ))}
+
+                {selectedFiles.map((item, i) => (
+                  <div key={`local-${i}`} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm ring-2 ring-blue-100">
+                    <img src={item.preview} alt="Pending upload" className="w-full h-full object-cover" />
+                    <div className="absolute inset-0 bg-blue-600/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
+                      <span className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded-full font-bold">Pending</span>
+                    </div>
+                    <button 
+                      onClick={() => removeImage(i, true)}
+                      className="absolute top-2 right-2 bg-red-500/90 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-lg backdrop-blur-sm"
                     >
                       <X className="w-3 h-3" />
                     </button>
@@ -480,19 +523,19 @@ export default function CreateFormPage() {
                 ))}
                 
                  {/* Upload Button */}
-                 {formData.images.length < (!isMounted ? 1 : getMaxImages(userPlan)) && (
-                   <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500">
-                      {uploading ? <Loader className="w-6 h-6 animate-spin" /> : <Upload className="w-6 h-6 mb-1" />}
-                      <span className="text-xs font-bold">Upload</span>
-                      <input 
-                        type="file" 
-                        accept="image/*" 
-                        className="hidden" 
-                        onChange={handleImageUpload}
-                        disabled={uploading}
-                      />
-                   </label>
-                )}
+                  {formData.images.length + selectedFiles.length < (!isMounted ? 1 : getMaxImages(userPlan)) && (
+                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500 bg-slate-50/50">
+                       <Upload className="w-6 h-6 mb-1" />
+                       <span className="text-xs font-bold">Add Images</span>
+                       <input 
+                         type="file" 
+                         accept="image/*" 
+                         multiple
+                         className="hidden" 
+                         onChange={handleImageUpload}
+                       />
+                    </label>
+                 )}
              </div>
           </div>
 
