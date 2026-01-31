@@ -1,0 +1,9 @@
+# *
+User-agent: *
+Allow: /
+
+# Host
+Host: https://ordershohoz.xyz
+
+# Sitemaps
+Sitemap: https://ordershohoz.xyz/sitemap.xml
