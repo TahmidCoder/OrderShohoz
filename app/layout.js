@@ -11,13 +11,20 @@ const outfit = Outfit({
 });
 
 export const metadata = {
-  title: "OrderShohoz - Smart Order Management for Small Businesses",
-  description: "Simplify your order workflow with OrderShohoz. The all-in-one platform for Bangladeshi small businesses to manage orders, forms, and growth.",
+  title: {
+    default: "OrderShohoz – Smart Order Management for Small Businesses",
+    template: "%s | OrderShohoz",
+  },
+  description:
+    "OrderShohoz হলো বাংলাদেশের ছোট ব্যবসার জন্য স্মার্ট অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম। সহজে অর্ডার, ফর্ম ও গ্রোথ ম্যানেজ করুন।",
   icons: {
-    icon: '/logo.jpg',
-  }
+    icon: [
+      { url: "/favicon.ico" },
+      { url: "/icon.png", sizes: "32x32", type: "image/png" },
+    ],
+    apple: "/apple-icon.png",
+  },
 };
-
 export default function RootLayout({ children }) {
   return (
     <html lang="en">
