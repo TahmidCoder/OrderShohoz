@@ -23,9 +23,10 @@ export default function SubscriptionAlert() {
 
   if (!subStatus || subStatus.plan !== 'pro') return null;
   
-  if (subStatus.secondsRemaining !== null && subStatus.secondsRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS * 60 && subStatus.secondsRemaining > 0) {
-    const minutes = Math.floor(subStatus.secondsRemaining / 60);
-    const seconds = subStatus.secondsRemaining % 60;
+  if (subStatus.secondsRemaining !== null && subStatus.secondsRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS * 24 * 60 * 60 && subStatus.secondsRemaining > 0) {
+    const days = Math.floor(subStatus.secondsRemaining / (24 * 60 * 60));
+    const hours = Math.floor((subStatus.secondsRemaining % (24 * 60 * 60)) / (60 * 60));
+    const minutes = Math.floor((subStatus.secondsRemaining % (60 * 60)) / 60);
     
     return (
       <div className="bg-gradient-to-r from-red-600 via-orange-600 to-red-600 text-white px-6 py-4 flex items-center justify-between shadow-2xl relative z-50 animate-pulse">
@@ -38,7 +39,7 @@ export default function SubscriptionAlert() {
               PRO SUBSCRIPTION EXPIRING SOON!
             </p>
             <p className="text-xs font-bold text-white/90">
-              Only {minutes}m {seconds}s remaining. Upgrade to prevent your forms from being disabled.
+              Only {days > 0 ? `${days}d ` : ''}{hours}h {minutes}m remaining. Upgrade to prevent your forms from being disabled.
             </p>
           </div>
         </div>

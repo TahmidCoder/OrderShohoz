@@ -73,6 +73,8 @@ export async function GET(req) {
              name: user.name,
              email: user.email,
              plan: user.plan,
+             planExpiresAt: user.planExpiresAt,
+             planStartedAt: user.planStartedAt,
              createdAt: user.createdAt,
              formCount: userForms.length,
              forms: userForms,

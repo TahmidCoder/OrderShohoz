@@ -1,7 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { useSession } from "next-auth/react";
+import { useSession, signIn } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { motion } from "framer-motion";
@@ -39,7 +39,19 @@ export default function SignupPage() {
         return;
       }
 
-      router.push("/login?message=Account created successfully");
+      // Auto login after successful signup
+      const result = await signIn("credentials", {
+        redirect: false,
+        email: formData.email,
+        password: formData.password,
+      });
+
+      if (result?.error) {
+        // Fallback if auto-login fails
+        router.push("/login?message=Account created successfully. Please log in.");
+      } else {
+        router.push("/dashboard");
+      }
     } catch (error) {
       setError("Something went wrong");
     } finally {

@@ -13,6 +13,19 @@ import { toast } from 'sonner';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 
+const getTimeRemaining = (expiryDate) => {
+  if (!expiryDate) return null;
+  const remaining = new Date(expiryDate) - new Date();
+  // if (remaining <= 0) return null;
+  
+  const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
+  const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
+  const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
+
+  if (days > 0) return `${days}d ${hours}h left`;
+  return `${hours}h ${minutes}m left`;
+};
+
 export default function AdminPage() {
   const [stats, setStats] = useState(null);
   const [loading, setLoading] = useState(true);
@@ -419,9 +432,17 @@ export default function AdminPage() {
                                     <td className="px-6 py-8">
                                        <div className="flex justify-center">
                                           {user.plan === 'pro' ? (
-                                             <span className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm">
-                                                <Zap className="w-3 h-3" /> Pro License
-                                             </span>
+                                             <div className="flex flex-col items-center gap-1">
+                                                <span className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm">
+                                                   <Zap className="w-3 h-3" /> Pro License
+                                                </span>
+                                                {getTimeRemaining(user.planExpiresAt) && (
+                                                   <span className="text-[10px] font-bold text-indigo-500 flex items-center gap-1">
+                                                      <Clock size={10} /> {getTimeRemaining(user.planExpiresAt)}
+                                                      
+                                                   </span>
+                                                )}
+                                                </div>
                                           ) : (
                                              <span className="px-4 py-2 bg-slate-50 text-slate-400 border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest">
                                                 Standard

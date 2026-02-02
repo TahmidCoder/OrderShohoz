@@ -16,18 +16,18 @@ export const metadata = {
     template: "%s | OrderShohoz",
   },
   description:
-    "OrderShohoz হলো বাংলাদেশের ছোট ব্যবসার জন্য স্মার্ট অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম। সহজে অর্ডার, ফর্ম ও গ্রোথ ম্যানেজ করুন।",
+  "OrderShohoz হলো বাংলাদেশের অনলাইন ব্যবসার জন্য স্মার্ট অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম। অনলাইনে অর্ডার নিন, কাস্টম ফর্ম তৈরি করুন এবং ব্যবসা সহজে পরিচালনা করুন।",
   icons: {
     icon: [
-      { url: "/favicon.ico" },
-      { url: "/icon.png", sizes: "32x32", type: "image/png" },
+      { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
+      { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: "/apple-icon.png",
   },
 };
 export default function RootLayout({ children }) {
   return (
-    <html lang="en">
+    <html lang="bn">
       <head>
         {/* Google Analytics */}
         <Script

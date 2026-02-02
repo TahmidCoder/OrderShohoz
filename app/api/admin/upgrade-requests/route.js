@@ -86,8 +86,8 @@ export async function POST(req) {
       
       const currentExpiry = isAlreadyPro ? new Date(user.planExpiresAt).getTime() : Date.now();
       
-      // Calculate duration in MS: PRO_DURATION_DAYS * 60 * 1000 (Testing: 30 minutes)
-      const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 60 * 1000;
+      // Calculate duration in MS: PRO_DURATION_DAYS * 24 * 60 * 60 * 1000
+      const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 24 * 60 * 60 * 1000;
 
       user.plan = 'pro';
       user.planStartedAt = new Date();
