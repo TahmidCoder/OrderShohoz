@@ -8,14 +8,14 @@ export default function Steps() {
     {
       icon: UserPlus,
       title: "অ্যাকাউন্ট তৈরি করুন",
-      desc: "মুহূর্তেই সাইন আপ করুন এবং আপনার ব্যবসার পরিচয় ভেরিফাই করুন।",
+      desc: "মুহূর্তেই সাইন আপ করুন এবং সেরা অনলাইন অর্ডার ম্যানেজমেন্ট টুল ব্যবহার শুরু করুন।",
       color: "blue",
       gradient: "from-blue-500 to-cyan-500"
     },
     {
       icon: PackagePlus,
       title: "প্রোডাক্ট এবং ফর্ম যোগ করুন",
-      desc: "ইনভেন্টরি আপলোড করুন এবং আপনার অর্ডার ফর্ম কাস্টমাইজ করুন।",
+      desc: "আমাদের ইনভেন্টরি ম্যানেজমেন্ট সিস্টেম ব্যবহার করে পণ্য আপলোড করুন ও ফর্ম সাজান।",
       color: "indigo",
       gradient: "from-indigo-500 to-purple-500"
     },
@@ -50,7 +50,7 @@ export default function Steps() {
             শুরু করুন <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">৩টি সহজ ধাপে</span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            আপনার ব্যবসা পেশাদারভাবে ম্যানেজ করুন কয়েক মিনিটেই।
+            আপনার অনলাইন ব্যবসা ম্যানেজ করার জন্য সবচেয়ে সহজ SaaS সলিউশন।
           </p>
         </motion.div>
 

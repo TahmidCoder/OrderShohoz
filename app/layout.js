@@ -11,18 +11,55 @@ const outfit = Outfit({
 });
 
 export const metadata = {
+  metadataBase: new URL('https://ordershohoz.xyz'),
   title: {
-    default: "OrderShohoz – Smart Order Management for Small Businesses",
+    default: "OrderShohoz – #1 Order Management Tool for Online Business",
     template: "%s | OrderShohoz",
   },
   description:
-  "OrderShohoz হলো বাংলাদেশের অনলাইন ব্যবসার জন্য স্মার্ট অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম। অনলাইনে অর্ডার নিন, কাস্টম ফর্ম তৈরি করুন এবং ব্যবসা সহজে পরিচালনা করুন।",
+    "Rank #1 with OrderShohoz, the best online order management tool. Automate your small business, track inventory, and manage orders easily. Best for Bangladeshi e-commerce.",
+  authors: [{ name: "OrderShohoz Team" }],
+  creator: "OrderShohoz",
+  publisher: "OrderShohoz",
+  openGraph: {
+    title: "OrderShohoz – Smart Order Management Tool",
+    description: "The easiest way to manage online orders, inventory, and deliveries. Start for free today!",
+    url: "https://ordershohoz.xyz",
+    siteName: "OrderShohoz",
+    images: [
+      {
+        url: "/og-image.png", // Ensure you have an OG image in public folder
+        width: 1200,
+        height: 630,
+        alt: "OrderShohoz Dashboard",
+      },
+    ],
+    locale: "bn_BD",
+    type: "website",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "OrderShohoz – Online Order Management Made Easy",
+    description: "Automate your business with the #1 order management tool in Bangladesh.",
+    images: ["/og-image.png"], // Check if this image exists or use a default
+  },
   icons: {
     icon: [
       { url: "/favicon.ico", sizes: "48x48", type: "image/x-icon" },
       { url: "/icon-192.png", sizes: "192x192", type: "image/png" },
     ],
     apple: "/apple-icon.png",
+  },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      'max-video-preview': -1,
+      'max-image-preview': 'large',
+      'max-snippet': -1,
+    },
   },
 };
 export default function RootLayout({ children }) {

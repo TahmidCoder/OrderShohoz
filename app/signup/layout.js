@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "রেজিস্ট্রেশন",
-  description: "OrderShohoz (অর্ডার সহজ) এ সাইন আপ করুন এবং আপনার ব্যবসার অর্ডার ম্যানেজমেন্ট শুরু করুন।",
+  title: "Sign Up for OrderShohoz | Free Order Management System",
+  description: "Create a free account on OrderShohoz. Start automating your business with the best online order management tool in Bangladesh.",
 };
 
 export default function SignupLayout({ children }) {

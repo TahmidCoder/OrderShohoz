@@ -1,6 +1,6 @@
 export const metadata = {
-  title: "লগইন",
-  description: "আপনার OrderShohoz (অর্ডার সহজ) অ্যাকাউন্টে লগইন করুন এবং আপনার ব্যবসা পরিচালনা করুন।",
+  title: "Login to OrderShohoz | #1 Online Order Management Tool",
+  description: "Log in to your OrderShohoz dashboard. Manage your orders, inventory, and sales reports in one place. Best SaaS for Bangladesh.",
 };
 
 export default function LoginLayout({ children }) {

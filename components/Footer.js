@@ -69,7 +69,7 @@ export default function Footer() {
               <span className="font-bold text-2xl tracking-tight">OrderShohoz</span>
             </div>
             <p className="text-slate-400 mb-6 leading-relaxed">
-              বাংলাদেশি ছোট ব্যবসার জন্য একটি অল-ইন-ওয়ান অর্ডার ম্যানেজমেন্ট প্ল্যাটফর্ম।
+              বাংলাদেশি ছোট ব্যবসার জন্য #১ অনলাইন অর্ডার ম্যানেজমেন্ট টুল ও ইনভেন্টরি ট্র্যাকিং SaaS প্ল্যাটফর্ম।
             </p>
             <div className="space-y-3">
               <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">

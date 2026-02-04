@@ -26,7 +26,7 @@ export default function Pricing() {
             সহজ, <span className="text-transparent bg-clip-text bg-gradient-to-r from-blue-600 to-indigo-600">স্বচ্ছ প্রাইসিং</span>
           </h2>
           <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            বিনামূল্যে শুরু করুন, প্রয়োজন অনুযায়ী আপগ্রেড করুন। কোনো গোপন চার্জ নেই।
+            সেরা অর্ডার ম্যানেজমেন্ট টুল (SaaS) বিনামূল্যে ব্যবহার করুন। কোনো গোপন চার্জ নেই।
           </p>
         </motion.div>
 
