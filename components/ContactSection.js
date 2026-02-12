@@ -74,7 +74,7 @@ export default function ContactSection() {
 
             {/* Messenger CTA */}
             <motion.a
-              href="https://m.me/ordershohoz"
+              href="https://m.me/TahmidFB"
               target="_blank"
               rel="noopener noreferrer"
               whileHover={{ scale: 1.02 }}

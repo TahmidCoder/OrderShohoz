@@ -168,7 +168,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
             <p className="text-sm font-semibold text-slate-900 mb-1">Need help?</p>
             <p className="text-xs text-slate-600 mb-3">Contact our support team</p>
             <a 
-              href="https://m.me/ordershohoz" 
+              href="https://m.me/TahmidFB" 
               target="_blank" 
               rel="noopener noreferrer"
               className="block w-full text-center py-2 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"
