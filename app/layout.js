@@ -1,29 +1,30 @@
 import { Outfit } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
-import { Toaster } from 'sonner';
+import { Toaster } from "sonner";
 import Script from "next/script";
 
 const outfit = Outfit({
   subsets: ["latin"],
   variable: "--font-outfit",
-  display: 'swap',
+  display: "swap",
 });
 
 export const metadata = {
-  metadataBase: new URL('https://ordershohoz.xyz'),
+  metadataBase: new URL("https://ordershohoz.xyz"),
   title: {
-    default: "OrderShohoz – #1 Order Management Tool for Online Business",
+    default: "OrderShohoz – Free Online Order Managment Tool",
     template: "%s | OrderShohoz",
   },
   description:
-    "Rank #1 with OrderShohoz, the best online order management tool. Automate your small business, track inventory, and manage orders easily. Best for Bangladeshi e-commerce.",
+    "rderShohoz, the best free online order management tool. Automate your small business, track inventory, and manage orders easily. Best for Bangladeshi e-commerce.",
   authors: [{ name: "OrderShohoz Team" }],
   creator: "OrderShohoz",
   publisher: "OrderShohoz",
   openGraph: {
     title: "OrderShohoz – Smart Order Management Tool",
-    description: "The easiest way to manage online orders, inventory, and deliveries. Start for free today!",
+    description:
+      "The easiest way to manage online orders, inventory, and deliveries. Start for free today!",
     url: "https://ordershohoz.xyz",
     siteName: "OrderShohoz",
     images: [
@@ -40,7 +41,8 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "OrderShohoz – Online Order Management Made Easy",
-    description: "Automate your business with the #1 order management tool in Bangladesh.",
+    description:
+      "Automate your business with the #1 order management tool in Bangladesh.",
     images: ["/og-image.png"], // Check if this image exists or use a default
   },
   icons: {
@@ -56,9 +58,9 @@ export const metadata = {
     googleBot: {
       index: true,
       follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
+      "max-video-preview": -1,
+      "max-image-preview": "large",
+      "max-snippet": -1,
     },
   },
 };
@@ -86,7 +88,9 @@ export default function RootLayout({ children }) {
           }}
         />
       </head>
-      <body className={`${outfit.variable} antialiased font-sans bg-gray-50 text-slate-900`}>
+      <body
+        className={`${outfit.variable} antialiased font-sans bg-gray-50 text-slate-900`}
+      >
         <AuthProvider>
           {children}
           <Toaster position="top-center" richColors />
