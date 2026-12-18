@@ -2,8 +2,9 @@ import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
+import '@/models/Product';
 import User from '@/models/User';
-import { canCreateForm, getMaxForms, PLAN_LIMITS } from '@/lib/planRestrictions';
+import { canCreateForm, getMaxForms } from '@/lib/planRestrictions';
 
 
 // GET - Fetch all forms for authenticated user
@@ -18,12 +19,20 @@ export async function GET(req) {
     await dbConnect();
     
     const Order = (await import('@/models/Order')).default;
-    const forms = await Form.find({ userId: session.user.id }).lean().sort({ createdAt: -1 });
+    const forms = await Form.find({ userId: session.user.id })
+      .populate('productId', 'name')
+      .sort({ createdAt: -1 })
+      .lean();
 
     // Parallel processing for performance
     const formsWithOrderCount = await Promise.all(forms.map(async (form) => {
         const orderCount = await Order.countDocuments({ formId: form._id });
-        return { ...form, orderCount, views: form.views || 0 };
+        return {
+          ...form,
+          productName: form.productId?.name || form.productName || 'Product unavailable',
+          orderCount,
+          views: form.views || 0
+        };
     }));
 
     return NextResponse.json({ forms: formsWithOrderCount }, { status: 200 });
@@ -43,11 +52,11 @@ export async function POST(req) {
     }
 
     const body = await req.json();
-    const { title, productName, productDescription, price, fields, deliveryCharges, images, settings } = body;
+    const { title, productId, fields, deliveryCharges, settings } = body;
 
-    if (!title || !fields || fields.length === 0) {
+    if (!title || !productId || !fields || fields.length === 0) {
       return NextResponse.json(
-        { error: 'Title and at least one field are required' },
+        { error: 'Title, product and at least one field are required' },
         { status: 400 }
       );
     }
@@ -65,32 +74,23 @@ export async function POST(req) {
       );
     }
 
-    // Check image limits
-    if (images && images.length > 0) {
-      const plan = user?.plan || 'free';
-      const maxImages = PLAN_LIMITS[plan].maxImages;
-      
-      if (images.length > maxImages) {
-        return NextResponse.json(
-          { error: `${plan === 'free' ? 'Free' : 'Pro'} plan limited to ${maxImages} images.` },
-          { status: 403 }
-        );
-      }
+    const Product = (await import('@/models/Product')).default;
+    const product = await Product.findOne({ _id: productId, userId: session.user.id });
+    if (!product) {
+      return NextResponse.json({ error: 'Selected product not found' }, { status: 404 });
     }
 
     const form = await Form.create({
       userId: session.user.id,
       title,
-      productName,
-      productDescription,
-      price: Number(price) || 0,
+      productId: product._id,
+      productName: product.name,
+      productDescription: product.description,
+      price: product.price,
       fields,
       deliveryCharges: deliveryCharges || { insideCity: 0, outsideCity: 0 },
-      images: images || [],
-      settings: {
-        ...settings,
-        initialStock: settings?.stockLimit || null
-      }
+      images: product.images || [],
+      settings: settings || {}
     });
 
     return NextResponse.json({ 

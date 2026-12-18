@@ -2,10 +2,11 @@ import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 import Form from '@/models/Form';
+import { calculateOrderItemsTotal, getOrderQuantity } from '@/lib/orderPricing';
 
 export async function POST(req) {
   try {
-    const { orderId, customerData, paymentMethod, paymentDetails, deliveryType } = await req.json();
+    const { orderId, customerData, paymentMethod, deliveryType } = await req.json();
 
     if (!orderId || !customerData || !paymentMethod) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
@@ -29,8 +30,12 @@ export async function POST(req) {
        return NextResponse.json({ error: 'Cannot edit an order that is delivered or cancelled.' }, { status: 403 });
     }
 
+    const quantity = getOrderQuantity(form, customerData);
+    if (quantity === null) {
+      return NextResponse.json({ error: 'Please enter a valid product quantity' }, { status: 400 });
+    }
+
     // Recalculate financial details to prevent tampering
-    const basePrice = form.price || 0;
     const deliveryCharge = form.deliveryCharges?.[deliveryType] || 0; // deliveryType passed from client (insideCity/outsideCity)
     // Note: deliveryType isn't stored directly on Order usually, just the charge. 
     // We assume the charge passed in 'deliveryCharge' logic or re-derive it. 
@@ -39,10 +44,9 @@ export async function POST(req) {
     // Update fields
     order.customerData = customerData;
     order.paymentMethod = paymentMethod;
-    if (paymentDetails) order.paymentDetails = paymentDetails;
     order.deliveryCharge = deliveryCharge;
-    // totalAmount usually is stored as product price on creation. Let's keep it consistent.
-    order.totalAmount = basePrice; 
+    order.totalAmount = calculateOrderItemsTotal(form.price, quantity);
+    order.quantity = quantity;
     
     order.isEdited = true;
 

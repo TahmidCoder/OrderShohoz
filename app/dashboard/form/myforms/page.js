@@ -128,6 +128,20 @@ export default function MyFormsPage() {
                   <span className="text-slate-600">Fields:</span>
                   <span className="font-semibold text-slate-900">{form.fields?.length || 0}</span>
                 </div>
+                <div className="flex items-center justify-between gap-3 text-sm">
+                  <span className="text-slate-600">Product:</span>
+                  {form.productId ? (
+                    <Link
+                      href={`/dashboard/products?product=${typeof form.productId === "object" ? form.productId._id : form.productId}`}
+                      className="max-w-[180px] truncate font-bold text-blue-600 hover:text-blue-700 hover:underline"
+                      title={form.productName || "Open product"}
+                    >
+                      {form.productName || "View product"}
+                    </Link>
+                  ) : (
+                    <span className="font-semibold text-slate-900">{form.productName || "Not connected"}</span>
+                  )}
+                </div>
                 <div className="flex items-center justify-between text-sm">
                   <span className="text-slate-600">Total Orders:</span>
                   <span className="font-bold text-blue-600 px-2 py-0.5 bg-blue-50 rounded-lg">{form.orderCount || 0}</span>

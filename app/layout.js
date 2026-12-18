@@ -1,12 +1,26 @@
-import { Outfit } from "next/font/google";
+import { Hind_Siliguri, Manrope, Tiro_Bangla } from "next/font/google";
 import "./globals.css";
 import AuthProvider from "@/components/AuthProvider";
 import { Toaster } from "sonner";
 import Script from "next/script";
 
-const outfit = Outfit({
+const manrope = Manrope({
   subsets: ["latin"],
-  variable: "--font-outfit",
+  variable: "--font-manrope",
+  display: "swap",
+});
+
+const hindSiliguri = Hind_Siliguri({
+  subsets: ["bengali", "latin"],
+  weight: ["400", "500", "600", "700"],
+  variable: "--font-hind-siliguri",
+  display: "swap",
+});
+
+const tiroBangla = Tiro_Bangla({
+  subsets: ["bengali", "latin"],
+  weight: ["400"],
+  variable: "--font-tiro-bangla",
   display: "swap",
 });
 
@@ -89,7 +103,7 @@ export default function RootLayout({ children }) {
         />
       </head>
       <body
-        className={`${outfit.variable} antialiased font-sans bg-gray-50 text-slate-900`}
+        className={`${manrope.variable} ${hindSiliguri.variable} ${tiroBangla.variable} antialiased bg-gray-50 text-slate-900`}
       >
         <AuthProvider>
           {children}

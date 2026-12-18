@@ -12,7 +12,7 @@ export async function GET(req) {
 
     await connectDB();
 
-    const user = await User.findById(session.user.id).select('plan planStartedAt planExpiresAt bkashNumber');
+    const user = await User.findById(session.user.id).select('plan planStartedAt planExpiresAt trialStartedAt trialExpiresAt bkashNumber');
     
     if (!user) {
       return NextResponse.json({ error: 'User not found' }, { status: 404 });
@@ -27,10 +27,18 @@ export async function GET(req) {
       return approvedCount === 0;
     })();
 
+    const now = Date.now();
+    const trialActive = Boolean(user.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
+    const paidActive = user.plan === 'pro' && user.planExpiresAt && new Date(user.planExpiresAt).getTime() > now;
+
     return NextResponse.json({
       plan: user.plan,
       planStartedAt: user.planStartedAt,
       planExpiresAt: user.planExpiresAt,
+      trialStartedAt: user.trialStartedAt,
+      trialExpiresAt: user.trialExpiresAt,
+      trialActive,
+      accessActive: Boolean(trialActive || paidActive),
       bkashNumber: user.bkashNumber,
       isFirstUpgrade
     });

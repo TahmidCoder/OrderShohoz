@@ -1,63 +1,71 @@
-import { NextResponse } from 'next/server';
-import { auth } from '@/lib/auth';
-import dbConnect from '@/lib/mongodb';
-import Order from '@/models/Order';
-import { getMaxOrders } from '@/lib/planRestrictions';
+import { NextResponse } from "next/server";
+import { auth } from "@/lib/auth";
+import dbConnect from "@/lib/mongodb";
+import Order from "@/models/Order";
+import { getMaxOrders } from "@/lib/planRestrictions";
+import { calculateOrderItemsTotal, getOrderQuantity } from "@/lib/orderPricing";
 
 // GET - Fetch all orders for authenticated user
 export async function GET(req) {
   try {
     const session = await auth();
-    
+
     if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
     }
 
     const { searchParams } = new URL(req.url);
-    const formId = searchParams.get('formId');
-    const status = searchParams.get('status');
+    const formId = searchParams.get("formId");
+    const status = searchParams.get("status");
 
     await dbConnect();
-    
+
     const query = { userId: session.user.id };
     if (formId) query.formId = formId;
     if (status) query.status = status;
 
     let orders = await Order.find(query)
-      .populate('formId', 'title slug productName')
+      .populate("formId", "title slug productName")
       .sort({ createdAt: -1 });
 
-    const User = (await import('@/models/User')).default;
+    const User = (await import("@/models/User")).default;
     const user = await User.findById(session.user.id);
-    const plan = user?.plan || 'free';
+    const plan = user?.plan || "free";
 
     // Filter orders if user is Free plan: Show all past month orders, but only limited number from current month
     let hiddenOrdersCount = 0;
-    
-    if (plan === 'free') {
-       const currentMonth = new Date();
-       currentMonth.setDate(1);
-       currentMonth.setHours(0, 0, 0, 0);
 
-       const pastOrders = orders.filter(o => new Date(o.createdAt) < currentMonth);
-       const currentMonthOrders = orders
-          .filter(o => new Date(o.createdAt) >= currentMonth)
-          .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)); // Sort oldest first
-       
-       const maxOrders = getMaxOrders(plan);
-       const allowedCurrentOrders = currentMonthOrders.slice(0, maxOrders);
-       
-       // Calculate hidden count
-       hiddenOrdersCount = Math.max(0, currentMonthOrders.length - maxOrders);
-       
-       // Re-combine and re-sort by Newest First
-       orders = [...allowedCurrentOrders, ...pastOrders].sort((a, b) => new Date(b.createdAt) - new Date(a.createdAt));
+    if (plan === "free") {
+      const currentMonth = new Date();
+      currentMonth.setDate(1);
+      currentMonth.setHours(0, 0, 0, 0);
+
+      const pastOrders = orders.filter(
+        (o) => new Date(o.createdAt) < currentMonth,
+      );
+      const currentMonthOrders = orders
+        .filter((o) => new Date(o.createdAt) >= currentMonth)
+        .sort((a, b) => new Date(a.createdAt) - new Date(b.createdAt)); // Sort oldest first
+
+      const maxOrders = getMaxOrders(plan);
+      const allowedCurrentOrders = currentMonthOrders.slice(0, maxOrders);
+
+      // Calculate hidden count
+      hiddenOrdersCount = Math.max(0, currentMonthOrders.length - maxOrders);
+
+      // Re-combine and re-sort by Newest First
+      orders = [...allowedCurrentOrders, ...pastOrders].sort(
+        (a, b) => new Date(b.createdAt) - new Date(a.createdAt),
+      );
     }
 
     return NextResponse.json({ orders, hiddenOrdersCount }, { status: 200 });
   } catch (error) {
-    console.error('Get orders error:', error);
-    return NextResponse.json({ error: 'Failed to fetch orders' }, { status: 500 });
+    console.error("Get orders error:", error);
+    return NextResponse.json(
+      { error: "Failed to fetch orders" },
+      { status: 500 },
+    );
   }
 }
 
@@ -65,36 +73,66 @@ export async function GET(req) {
 export async function POST(req) {
   try {
     const body = await req.json();
-    const { formId, customerData, paymentMethod, paymentDetails, deliveryCharge } = body;
+    const {
+      formId,
+      customerData,
+      paymentMethod,
+      deliveryCharge,
+      manual,
+    } = body;
 
     if (!formId || !customerData || !paymentMethod) {
       return NextResponse.json(
-        { error: 'Missing required fields' },
-        { status: 400 }
+        { error: "Missing required fields" },
+        { status: 400 },
       );
     }
 
     await dbConnect();
 
     // Get form to verify it exists and get userId
-    const Form = (await import('@/models/Form')).default;
+    const Form = (await import("@/models/Form")).default;
     const form = await Form.findById(formId);
 
     if (!form) {
-      return NextResponse.json({ error: 'Form not found' }, { status: 404 });
+      return NextResponse.json({ error: "Form not found" }, { status: 404 });
+    }
+
+    if (manual) {
+      const session = await auth();
+      if (!session) {
+        return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+      }
+      if (String(form.userId) !== session.user.id) {
+        return NextResponse.json({ error: "Forbidden" }, { status: 403 });
+      }
     }
 
     if (form.isEnabled === false) {
-      return NextResponse.json({ error: 'This form is currently disabled. Please contact the merchant.' }, { status: 403 });
+      return NextResponse.json(
+        {
+          error:
+            "This form is currently disabled. Please contact the merchant.",
+        },
+        { status: 403 },
+      );
+    }
+
+    const quantity = getOrderQuantity(form, customerData);
+    if (quantity === null) {
+      return NextResponse.json(
+        { error: "Please enter a valid product quantity" },
+        { status: 400 },
+      );
     }
 
     // Order limit check removed as per new requirement: Free users can receive unlimited orders but can't see them all.
 
     // Get Form Owner
-    const User = (await import('@/models/User')).default;
+    const User = (await import("@/models/User")).default;
     const user = await User.findById(form.userId);
-    const ownerPlan = user?.plan || 'free';
-    const { hasFeatureAccess } = await import('@/lib/planRestrictions');
+    const ownerPlan = user?.plan || "free";
+    const { hasFeatureAccess } = await import("@/lib/planRestrictions");
 
     // decreasing stock logic continues...
 
@@ -103,39 +141,57 @@ export async function POST(req) {
       userId: form.userId,
       customerData,
       paymentMethod,
-      paymentDetails,
       deliveryCharge: deliveryCharge || 0,
-      totalAmount: form.price || 0,
-      status: 'pending'
+      totalAmount: calculateOrderItemsTotal(form.price, quantity),
+      quantity,
+      status: "pending",
     });
 
-    // Decrease stock if limited
-    if (form.settings?.stockLimit !== null && form.settings?.stockLimit !== undefined) {
-      await Form.findByIdAndUpdate(formId, {
-        $inc: { 'settings.stockLimit': -1 }
+    try {
+      const Customer = (await import("@/models/Customer")).default;
+      const { recordOrderCustomer } = await import("@/lib/customer");
+      const customer = await recordOrderCustomer({
+        Customer,
+        userId: form.userId,
+        customerData,
       });
+      order.customerId = customer._id;
+      await order.save();
+    } catch (customerError) {
+      console.error("Customer record creation failed:", customerError);
+      await Order.findByIdAndDelete(order._id);
+      return NextResponse.json(
+        { error: "Failed to save customer details for this order" },
+        { status: 500 },
+      );
     }
 
     // Create notification for the user
     try {
-      const Notification = (await import('@/models/Notification')).default;
+      const Notification = (await import("@/models/Notification")).default;
       await Notification.create({
         userId: form.userId,
-        type: 'new_order',
+        type: "new_order",
         orderId: order._id,
-        message: `New order #${order._id.toString().slice(-6).toUpperCase()} received from ${Object.values(customerData)[0] || 'Customer'}`
+        message: `New order #${order._id.toString().slice(-6).toUpperCase()} received from ${Object.values(customerData)[0] || "Customer"}`,
       });
     } catch (notificationError) {
-      console.error('Notification creation failed:', notificationError);
+      console.error("Notification creation failed:", notificationError);
       // Non-blocking error
     }
 
-    return NextResponse.json({ 
-      message: 'Order placed successfully',
-      order 
-    }, { status: 201 });
+    return NextResponse.json(
+      {
+        message: "Order placed successfully",
+        order,
+      },
+      { status: 201 },
+    );
   } catch (error) {
-    console.error('Create order error:', error);
-    return NextResponse.json({ error: 'Failed to create order' }, { status: 500 });
+    console.error("Create order error:", error);
+    return NextResponse.json(
+      { error: "Failed to create order" },
+      { status: 500 },
+    );
   }
 }

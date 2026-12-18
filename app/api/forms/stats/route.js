@@ -6,37 +6,44 @@ import { NextResponse } from 'next/server';
 export async function POST(req) {
   try {
     await dbConnect();
-    const { formId, type, visitorId } = await req.json();
+    const { formId, visitorId } = await req.json();
     if (!formId) return NextResponse.json({ error: 'Form ID required' }, { status: 400 });
+    if (!visitorId) return NextResponse.json({ error: 'Visitor ID required' }, { status: 400 });
 
-    const today = new Date().toISOString().split('T')[0];
-    
-    // Default increments
-    const formUpdate = { $inc: {} };
-    const dailyUpdate = { $inc: {} };
+    const cutoff = new Date(Date.now() - 24 * 60 * 60 * 1000);
+    const form = await Form.findById(formId).select('viewVisitors');
+    if (!form) return NextResponse.json({ error: 'Form not found' }, { status: 404 });
 
-    if (type === 'view') {
-      formUpdate.$inc.views = 1;
-      dailyUpdate.$inc.views = 1;
-    } else if (type === 'click') {
-      formUpdate.$inc.clicks = 1;
-      dailyUpdate.$inc.clicks = 1;
+    const visitor = (form.viewVisitors || []).find((item) => item.visitorId === visitorId);
+    if (visitor && new Date(visitor.lastViewedAt) > cutoff) {
+      return NextResponse.json({ success: true, counted: false });
     }
 
-    // Apply updates if any increments were set
-    if (formUpdate.$inc && Object.keys(formUpdate.$inc).length > 0) {
-      await Form.findByIdAndUpdate(formId, formUpdate);
-    }
-
-    if (Object.keys(dailyUpdate.$inc).length > 0) {
-      await FormStat.findOneAndUpdate(
-        { formId, date: today },
-        dailyUpdate,
-        { upsert: true, new: true }
+    if (visitor) {
+      await Form.updateOne(
+        { _id: formId, 'viewVisitors.visitorId': visitorId },
+        {
+          $set: { 'viewVisitors.$.lastViewedAt': new Date() },
+          $inc: { views: 1 }
+        }
+      );
+    } else {
+      await Form.updateOne(
+        { _id: formId },
+        {
+          $push: { viewVisitors: { visitorId, lastViewedAt: new Date() } },
+          $inc: { views: 1 }
+        }
       );
     }
 
-    return NextResponse.json({ success: true });
+    const today = new Date().toISOString().split('T')[0];
+    await FormStat.findOneAndUpdate(
+      { formId, date: today },
+      { $inc: { views: 1 } },
+      { upsert: true, new: true }
+    );
+    return NextResponse.json({ success: true, counted: true });
   } catch (error) {
     console.error('Stats error:', error);
     return NextResponse.json({ error: 'Server error' }, { status: 500 });

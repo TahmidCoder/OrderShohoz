@@ -51,6 +51,18 @@ export async function PUT(req, { params }) {
       return NextResponse.json({ error: 'Form not found' }, { status: 404 });
     }
 
+    if (body.productId) {
+      const Product = (await import('@/models/Product')).default;
+      const product = await Product.findOne({ _id: body.productId, userId: session.user.id });
+      if (!product) {
+        return NextResponse.json({ error: 'Selected product not found' }, { status: 404 });
+      }
+      body.productName = product.name;
+      body.productDescription = product.description;
+      body.price = product.price;
+      body.images = product.images || [];
+    }
+
     // Set initialStock if not already set and stockLimit is provided
     if (body.settings && body.settings.stockLimit !== null && (existingForm.settings?.initialStock === null || existingForm.settings?.initialStock === undefined)) {
         body.settings.initialStock = body.settings.stockLimit;

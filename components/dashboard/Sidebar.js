@@ -11,9 +11,9 @@ import {
   Plus,
   List,
   Package,
+  UsersRound,
   ArrowUpCircle,
-  Settings,
-  X
+  X,
 } from "lucide-react";
 
 export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
@@ -26,7 +26,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
     const checkScreen = () => setIsDesktop(window.innerWidth >= 1024);
     checkScreen();
     window.addEventListener("resize", checkScreen);
-    
+
     // Check upgrade visibility
     const checkUpgradeVisibility = () => {
       const user = getUserData();
@@ -35,10 +35,10 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         return;
       }
 
-      // Show upgrade link for Free users. 
+      // Show upgrade link for Free users.
       // For Pro users, they can use the persistent top alert or navigate directly if needed.
       // But let's show it if they are Free.
-      setHideUpgrade(user.plan === 'pro');
+      setHideUpgrade(user.plan === "pro");
       setLoading(false);
     };
 
@@ -52,19 +52,18 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
   }, []);
 
   const menuItems = [
-    { icon: Home, label: "Home", href: "/dashboard", exact: true },
+    { icon: Home, label: "Overview", href: "/dashboard", exact: true },
+    { icon: Package, label: "Products", href: "/dashboard/products" },
     {
       icon: FileText,
       label: "Forms",
       submenu: [
         { icon: Plus, label: "Create Form", href: "/dashboard/form/create" },
-        { icon: List, label: "My Forms", href: "/dashboard/form/myforms" }
-      ]
+        { icon: List, label: "My Forms", href: "/dashboard/form/myforms" },
+      ],
     },
     { icon: Package, label: "Orders", href: "/dashboard/orders" },
-    // Conditionally show Upgrade
-    ...(!hideUpgrade ? [{ icon: ArrowUpCircle, label: "Upgrade", href: "/dashboard/upgrade" }] : []),
-    { icon: Settings, label: "Settings", href: "/dashboard/settings" }
+    { icon: UsersRound, label: "Customers", href: "/dashboard/customers" },
   ];
 
   const isActive = (href, exact = false) => {
@@ -76,7 +75,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
 
   const sidebarVariants = {
     open: { x: 0 },
-    closed: { x: "-100%" }
+    closed: { x: "-100%" },
   };
 
   return (
@@ -103,10 +102,16 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         {/* Logo */}
         <div className="h-20 flex items-center justify-between px-6 border-b border-slate-200 shrink-0">
           <div className="flex items-center gap-3">
-            <div className="w-15 h-10 relative rounded-xl overflow-hidden shadow-sm">
-              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
+            <div className="w-15 h-10 relative rounded-xl overflow-hidden ">
+              <img
+                src="/logo.png"
+                alt="OrderShohoz Logo"
+                className="object-cover w-full h-full"
+              />
             </div>
-            <span className="font-bold text-xl text-slate-900">OrderShohoz</span>
+            <span className="font-bold text-xl text-slate-900">
+              OrderShohoz
+            </span>
           </div>
           <button
             onClick={() => setIsMobileOpen(false)}
@@ -128,7 +133,7 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
                   </div>
                   <div className="ml-4 space-y-1 mt-1">
                     {item.submenu.map((subitem, subindex) => (
-                       <Link
+                      <Link
                         key={subindex}
                         href={subitem.href}
                         onClick={() => setIsMobileOpen(false)}
@@ -165,11 +170,13 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
         {/* Footer */}
         <div className="p-4 border-t border-slate-200 shrink-0">
           <div className="bg-gradient-to-r from-blue-50 to-indigo-50 rounded-xl p-4">
-            <p className="text-sm font-semibold text-slate-900 mb-1">Need help?</p>
-            <p className="text-xs text-slate-600 mb-3">Contact our support team</p>
-            <a 
-              href="https://m.me/TahmidFB" 
-              target="_blank" 
+            <p className="text-sm font-semibold text-slate-900 mb-1">
+              Need help?
+            </p>
+            <p className="text-xs text-slate-600 mb-3">Contact us </p>
+            <a
+              href="https://m.me/TahmidFB"
+              target="_blank"
               rel="noopener noreferrer"
               className="block w-full text-center py-2 bg-white text-blue-600 text-sm font-semibold rounded-lg hover:bg-blue-50 transition-colors"
             >
@@ -181,4 +188,3 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
     </>
   );
 }
-

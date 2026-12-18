@@ -25,15 +25,42 @@ export async function PUT(req, { params }) {
 
     await dbConnect();
     
-    const order = await Order.findOneAndUpdate(
-      { _id: id, userId: session.user.id },
-      { status },
-      { new: true }
-    );
+    const order = await Order.findOne({ _id: id, userId: session.user.id });
 
     if (!order) {
       return NextResponse.json({ error: 'Order not found' }, { status: 404 });
     }
+
+    if (status === 'delivered' && !order.stockDeducted) {
+      const Form = (await import('@/models/Form')).default;
+      const Product = (await import('@/models/Product')).default;
+      const form = await Form.findById(order.formId);
+      if (form?.productId) {
+        const quantity = Number(order.quantity) || 1;
+        const product = await Product.findOne({ _id: form.productId, userId: session.user.id });
+        if (product) {
+          product.stock = Math.max(0, (Number(product.stock) || 0) - quantity);
+
+          const customerData = order.customerData instanceof Map
+            ? Object.fromEntries(order.customerData)
+            : (order.customerData?.toObject?.() || order.customerData || {});
+          const values = Object.values(customerData).map((value) => String(value).toLowerCase());
+
+          for (const variant of product.variants || []) {
+            if (values.includes(String(variant.value).toLowerCase())) {
+              variant.stock = Math.max(
+                0,
+                (Number(variant.stock) || 0) - quantity,
+              );
+            }
+          }
+          await product.save();
+        }
+        order.stockDeducted = true;
+      }
+    }
+    order.status = status;
+    await order.save();
 
     return NextResponse.json({ 
       message: 'Order updated successfully',
@@ -41,6 +68,9 @@ export async function PUT(req, { params }) {
     }, { status: 200 });
   } catch (error) {
     console.error('Update order error:', error);
-    return NextResponse.json({ error: 'Failed to update order' }, { status: 500 });
+    return NextResponse.json(
+      { error: error.message || 'Failed to update order' },
+      { status: 500 },
+    );
   }
 }

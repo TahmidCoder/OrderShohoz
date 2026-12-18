@@ -11,6 +11,11 @@ const FormSchema = new mongoose.Schema({
     required: [true, 'Please provide a form title'],
     trim: true
   },
+  productId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Product',
+    default: null
+  },
   productName: {
     type: String,
     trim: true
@@ -71,23 +76,9 @@ const FormSchema = new mongoose.Schema({
   }],
   settings: {
     paymentMethods: {
-      bkash: {
-        enabled: { type: Boolean, default: false },
-        number: String,
-        description: String
-      },
-      nogod: {
-        enabled: { type: Boolean, default: false },
-        number: String,
-        description: String
-      },
-      rocket: {
-        enabled: { type: Boolean, default: false },
-        number: String,
-        description: String
-      },
       cod: {
-        enabled: { type: Boolean, default: true }
+        enabled: { type: Boolean, default: true },
+        description: { type: String, default: '' }
       }
     },
     whatsapp: {
@@ -106,8 +97,8 @@ const FormSchema = new mongoose.Schema({
       default: null
     },
     flashSale: {
-      type: Object,
-      default: { enabled: false, endDate: null }
+      enabled: { type: Boolean, default: false },
+      endDate: Date
     },
     customMessage: String,
     importantNote: {
@@ -119,10 +110,10 @@ const FormSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  clicks: {
-    type: Number,
-    default: 0
-  },
+  viewVisitors: [{
+    visitorId: { type: String, required: true },
+    lastViewedAt: { type: Date, required: true }
+  }],
   isEnabled: {
     type: Boolean,
     default: true

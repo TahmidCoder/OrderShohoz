@@ -10,13 +10,17 @@ import { Mail, Lock, User, ArrowRight, Loader } from "lucide-react";
 export default function SignupPage() {
   const { data: session } = useSession();
   const router = useRouter();
-  
+
   useEffect(() => {
     if (session) {
       router.push("/dashboard");
     }
   }, [session, router]);
-  const [formData, setFormData] = useState({ name: "", email: "", password: "" });
+  const [formData, setFormData] = useState({
+    name: "",
+    email: "",
+    password: "",
+  });
   const [error, setError] = useState("");
   const [loading, setLoading] = useState(false);
 
@@ -48,7 +52,9 @@ export default function SignupPage() {
 
       if (result?.error) {
         // Fallback if auto-login fails
-        router.push("/login?message=Account created successfully. Please log in.");
+        router.push(
+          "/login?message=Account created successfully. Please log in.",
+        );
       } else {
         router.push("/dashboard");
       }
@@ -70,9 +76,15 @@ export default function SignupPage() {
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
-              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
+              <img
+                src="/logo.png"
+                alt="OrderShohoz Logo"
+                className="object-cover w-full h-full"
+              />
             </div>
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">Create Account</h1>
+            <h1 className="text-3xl font-bold text-slate-900 mb-2">
+              Create Account
+            </h1>
             <p className="text-slate-600">Start managing orders smarter</p>
           </div>
 
@@ -96,7 +108,9 @@ export default function SignupPage() {
                 <input
                   type="text"
                   value={formData.name}
-                  onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, name: e.target.value })
+                  }
                   className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:outline-none transition-colors font-medium"
                   placeholder="John Doe"
                   required
@@ -113,7 +127,9 @@ export default function SignupPage() {
                 <input
                   type="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
                   className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:outline-none transition-colors font-medium"
                   placeholder="you@example.com"
                   required
@@ -130,14 +146,18 @@ export default function SignupPage() {
                 <input
                   type="password"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
                   className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:outline-none transition-colors font-medium"
                   placeholder="••••••••"
                   required
                   minLength={6}
                 />
               </div>
-              <p className="mt-2 text-xs text-slate-500">Must be at least 6 characters</p>
+              <p className="mt-2 text-xs text-slate-500">
+                Must be at least 6 characters
+              </p>
             </div>
 
             <div>
@@ -145,17 +165,28 @@ export default function SignupPage() {
                 Shop Name (Unique)
               </label>
               <div className="relative">
-                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold shrink-0">@</span>
+                <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold shrink-0">
+                  @
+                </span>
                 <input
                   type="text"
-                  value={formData.shopName || ''}
-                  onChange={(e) => setFormData({ ...formData, shopName: e.target.value.toLowerCase().replace(/\s+/g, '-') })}
+                  value={formData.shopName || ""}
+                  onChange={(e) =>
+                    setFormData({
+                      ...formData,
+                      shopName: e.target.value
+                        .toLowerCase()
+                        .replace(/\s+/g, "-"),
+                    })
+                  }
                   className="w-full pl-10 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-indigo-600 focus:outline-none transition-colors font-bold text-indigo-600"
                   placeholder="my-shop-name"
                   required
                 />
               </div>
-              <p className="mt-2 text-[10px] text-slate-400 font-medium">This will be your unique URL: OrderShohoz.com/shop-name</p>
+              <p className="mt-2 text-[10px] text-slate-400 font-medium">
+                This will be your unique URL: OrderShohoz.com/shop-name
+              </p>
             </div>
 
             <button
@@ -180,14 +211,20 @@ export default function SignupPage() {
           <div className="mt-6 text-center">
             <p className="text-slate-600">
               Already have an account?{" "}
-              <Link href="/login" className="text-indigo-600 hover:text-indigo-700 font-semibold">
+              <Link
+                href="/login"
+                className="text-indigo-600 hover:text-indigo-700 font-semibold"
+              >
                 Sign in
               </Link>
             </p>
           </div>
 
           <div className="mt-6 text-center">
-            <Link href="/" className="text-sm text-slate-500 hover:text-slate-700">
+            <Link
+              href="/"
+              className="text-sm text-slate-500 hover:text-slate-700"
+            >
               ← Back to homepage
             </Link>
           </div>
@@ -196,4 +233,3 @@ export default function SignupPage() {
     </div>
   );
 }
-

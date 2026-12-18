@@ -1,57 +1,33 @@
 "use client";
 
-import { useState, useEffect } from "react";
-import { AlertTriangle, Crown } from "lucide-react";
+import { useEffect, useState } from "react";
 import Link from "next/link";
-import { SUBSCRIPTION_CONFIG } from "@/lib/subscriptionConfig";
+import { Clock3 } from "lucide-react";
 
 export default function SubscriptionAlert() {
-  const [subStatus, setSubStatus] = useState(null);
+  const [status, setStatus] = useState(null);
 
   useEffect(() => {
-    const checkSub = async () => {
-      try {
-        const res = await fetch('/api/user/subscription');
-        const data = await res.json();
-        setSubStatus(data);
-      } catch (error) {
-        console.error('Sub check failed');
-      }
-    };
-    checkSub();
+    fetch("/api/user/plan-status")
+      .then(response => response.ok ? response.json() : null)
+      .then(setStatus)
+      .catch(() => null);
   }, []);
 
-  if (!subStatus || subStatus.plan !== 'pro') return null;
-  
-  if (subStatus.secondsRemaining !== null && subStatus.secondsRemaining <= SUBSCRIPTION_CONFIG.ALERT_THRESHOLD_DAYS * 24 * 60 * 60 && subStatus.secondsRemaining > 0) {
-    const days = Math.floor(subStatus.secondsRemaining / (24 * 60 * 60));
-    const hours = Math.floor((subStatus.secondsRemaining % (24 * 60 * 60)) / (60 * 60));
-    const minutes = Math.floor((subStatus.secondsRemaining % (60 * 60)) / 60);
-    
-    return (
-      <div className="bg-gradient-to-r from-red-600 via-orange-600 to-red-600 text-white px-6 py-4 flex items-center justify-between shadow-2xl relative z-50 animate-pulse">
-        <div className="flex items-center gap-4">
-          <div className="bg-white/20 p-2 rounded-xl backdrop-blur-md">
-            <AlertTriangle className="w-5 h-5 text-white" />
-          </div>
-          <div>
-            <p className="text-base font-black tracking-tight text-white leading-tight">
-              PRO SUBSCRIPTION EXPIRING SOON!
-            </p>
-            <p className="text-xs font-bold text-white/90">
-              Only {days > 0 ? `${days}d ` : ''}{hours}h {minutes}m remaining. Upgrade to prevent your forms from being disabled.
-            </p>
-          </div>
-        </div>
-        <Link 
-          href="/dashboard/upgrade" 
-          className="px-6 py-2.5 bg-white text-red-600 text-sm font-black rounded-xl shadow-xl hover:scale-105 transition-all flex items-center gap-2 whitespace-nowrap"
-        >
-          <Crown className="w-4 h-4" /> UPGRADE NOW
-        </Link>
-      </div>
-    );
-  }
+  if (!status?.trialActive || !status.trialExpiresAt) return null;
+  const remainingMs = new Date(status.trialExpiresAt).getTime() - Date.now();
+  const remainingDays = Math.ceil(remainingMs / 86400000);
+  if (remainingDays > 3) return null;
 
-  return null;
+  return (
+    <div className="relative z-50 flex items-center justify-between gap-4 bg-slate-950 px-6 py-3 text-white">
+      <div className="flex items-center gap-3">
+        <Clock3 className="h-4 w-4 text-amber-400" />
+        <p className="text-sm font-semibold">Your trial ends in {remainingDays} day{remainingDays === 1 ? "" : "s"}.</p>
+      </div>
+      <Link href="/dashboard/upgrade" className="whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-950">
+        Upgrade
+      </Link>
+    </div>
+  );
 }

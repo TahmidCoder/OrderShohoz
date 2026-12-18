@@ -6,7 +6,6 @@ import { useSession } from "next-auth/react";
 import { useRouter, useParams } from "next/navigation";
 import { motion, AnimatePresence } from "framer-motion";
 import { toast } from "sonner";
-import { compressImage } from "@/lib/compressImage";
 import { 
   DndContext, 
   closestCenter,
@@ -45,7 +44,6 @@ import {
   Loader,
   Package
 } from "lucide-react";
-import ProFeatureLock from "@/components/ProFeatureLock";
 
 const FIELD_TYPES = [
   { type: 'text', label: 'Single Line Text', icon: Type },
@@ -57,7 +55,7 @@ const FIELD_TYPES = [
   { type: 'address', label: 'Address', icon: MapPin },
   { type: 'dropdown', label: 'Dropdown', icon: List },
   { type: 'checkbox', label: 'Checkbox', icon: CheckSquare },
-  { type: 'number', label: 'Number of Product', icon: Truck },
+  { type: 'number', label: 'Quantity', icon: Truck },
 ];
 
 function SortableField({ field, index, updateField, removeField }) {
@@ -173,22 +171,16 @@ export default function EditFormPage() {
   const [activeId, setActiveId] = useState(null);
   const [isMounted, setIsMounted] = useState(false);
   const [isPro, setIsPro] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState([]); // { file, preview }
+  const [products, setProducts] = useState([]);
 
   const [formData, setFormData] = useState({
     title: '',
+    productId: '',
     fields: [],
-    price: 0,
-    productName: '',
-    productDescription: '',
     deliveryCharges: { insideCity: 0, outsideCity: 0 },
-    images: [],
     settings: {
       paymentMethods: {
-        bkash: { enabled: false, number: '' },
-        nogod: { enabled: false, number: '' },
-        rocket: { enabled: false, number: '' },
-        cod: { enabled: true }
+        cod: { enabled: true, description: '' }
       },
       whatsapp: { enabled: false, number: '' },
       invoice: { enabled: false },
@@ -213,6 +205,9 @@ export default function EditFormPage() {
     }
     const data = getUserData();
     setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+    fetch('/api/products')
+      .then((res) => res.json())
+      .then((data) => setProducts(data.products || []));
   }, [formId, session]);
 
   const fetchForm = async () => {
@@ -231,15 +226,19 @@ export default function EditFormPage() {
       const settings = data.form.settings || {};
       const mergedSettings = {
         paymentMethods: {
-            bkash: { enabled: false, number: '', ...settings.paymentMethods?.bkash },
-            nogod: { enabled: false, number: '', ...settings.paymentMethods?.nogod },
-            rocket: { enabled: false, number: '', ...settings.paymentMethods?.rocket },
-            cod: { enabled: true, ...settings.paymentMethods?.cod }
+            cod: { enabled: true, description: '', ...settings.paymentMethods?.cod }
         },
         whatsapp: { enabled: false, number: '', ...settings.whatsapp },
         invoice: { enabled: false, ...settings.invoice },
         stockLimit: settings.stockLimit || null,
-        flashSale: { enabled: false, endDate: null, ...settings.flashSale },
+        flashSale: {
+          enabled: false,
+          endDate: null,
+          ...settings.flashSale,
+          endDate: settings.flashSale?.endDate
+            ? new Date(settings.flashSale.endDate).toISOString().slice(0, 16)
+            : null,
+        },
         customMessage: settings.customMessage || '',
         importantNote: settings.importantNote || 'Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.'
       };
@@ -248,8 +247,7 @@ export default function EditFormPage() {
         ...data.form,
         fields: fieldsWithIds,
         settings: mergedSettings,
-        productName: data.form.productName || '',
-        productDescription: data.form.productDescription || '',
+        productId: data.form.productId?._id || data.form.productId || '',
         deliveryCharges: data.form.deliveryCharges || { insideCity: 0, outsideCity: 0 }
       });
 
@@ -310,56 +308,15 @@ export default function EditFormPage() {
     setFormData({ ...formData, fields: newFields });
   };
 
-  const handleImageUpload = (e) => {
-    const files = Array.from(e.target.files);
-    if (files.length === 0) return;
-
-    const limit = isPro ? 7 : 1;
-    const totalCurrent = formData.images.length + selectedFiles.length;
-    const availableSlots = limit - totalCurrent;
-
-    if (availableSlots <= 0) {
-        toast.error(`You have reached the limit of ${limit} images. ${!isPro ? 'Upgrade to Pro for more.' : ''}`);
-        return;
-    }
-
-    const filesToAdd = files.slice(0, availableSlots);
-    if (files.length > availableSlots) {
-        toast.info(`Only ${availableSlots} more images can be added. Others were skipped.`);
-    }
-
-    const newFiles = filesToAdd.map(file => ({
-      file,
-      preview: URL.createObjectURL(file)
-    }));
-
-    setSelectedFiles(prev => [...prev, ...newFiles]);
-    
-    // Reset input
-    e.target.value = '';
-  };
-
-  const removeImage = (id, isLocal = false) => {
-    if (isLocal) {
-      setSelectedFiles(prev => {
-        const fileToRemove = prev[id];
-        if (fileToRemove?.preview) {
-          URL.revokeObjectURL(fileToRemove.preview);
-        }
-        return prev.filter((_, i) => i !== id);
-      });
-    } else {
-      setFormData(prev => ({
-         ...prev,
-         images: prev.images.filter((_, i) => i !== id)
-      }));
-    }
-  };
-
   const handleSubmit = async (e) => {
     e.preventDefault();
     if (!formData.title.trim()) {
       toast.error('Please enter a form title');
+      return;
+    }
+
+    if (!formData.productId) {
+      toast.error('Please select a product');
       return;
     }
 
@@ -368,47 +325,7 @@ export default function EditFormPage() {
       return;
     }
 
-    if (formData.images.length === 0 && selectedFiles.length === 0) {
-      toast.error('Please upload at least one product image');
-      return;
-    }
-
     setLoading(true);
-
-    let uploadedImageUrls = [...formData.images];
-
-    // Upload local files if any
-    if (selectedFiles.length > 0) {
-      const uploadToast = toast.loading(`Uploading ${selectedFiles.length} images...`);
-      try {
-        for (const item of selectedFiles) {
-          let uploadFile = item.file;
-          try {
-            uploadFile = await compressImage(item.file, { maxWidth: 1200, quality: 0.7 });
-          } catch (err) {
-            console.error('Compression failed', err);
-          }
-
-          const data = new FormData();
-          data.append('file', uploadFile);
-
-          const res = await fetch('/api/upload', {
-            method: 'POST',
-            body: data
-          });
-          
-          if (!res.ok) throw new Error('One or more images failed to upload');
-          const json = await res.json();
-          uploadedImageUrls.push(json.url);
-        }
-        toast.dismiss(uploadToast);
-      } catch (error) {
-        toast.error(error.message);
-        toast.dismiss(uploadToast);
-        setLoading(false);
-        return;
-      }
-    }
 
     // Sanitize fields: flush pending options and assign order
     const orderedFields = formData.fields.map((f, i) => {
@@ -426,7 +343,6 @@ export default function EditFormPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ 
           ...formData, 
-          images: uploadedImageUrls,
           fields: orderedFields 
         })
       });
@@ -476,96 +392,19 @@ export default function EditFormPage() {
             />
           </div>
 
-          {/* Product Info */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm space-y-4">
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Product Name</label>
-              <input
-                type="text"
-                value={formData.productName}
-                onChange={(e) => setFormData({ ...formData, productName: e.target.value })}
-                placeholder="e.g. Premium Leather Bag"
-                className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:outline-none font-bold"
-              />
-            </div>
-            <div>
-              <label className="block text-sm font-semibold text-slate-700 mb-2">Product Description</label>
-              <textarea
-                value={formData.productDescription}
-                onChange={(e) => setFormData({ ...formData, productDescription: e.target.value })}
-                placeholder="Describe your product features, quality, etc."
-                className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:outline-none font-medium min-h-[120px]"
-              />
-            </div>
-          </div>
-
-          {/* Product Price */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-            <label className="block text-sm font-semibold text-slate-700 mb-2">Product Price</label>
-            <div className="relative">
-              <span className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 font-bold text-lg">৳</span>
-              <input
-                type="number"
-                value={formData.price || ''}
-                onChange={(e) => setFormData({ ...formData, price: e.target.value === '' ? '' : Number(e.target.value) })}
-                placeholder="0"
-                className="w-full pl-10 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:outline-none font-bold text-lg"
-              />
-            </div>
-          </div>
-
-          {/* Product Images */}
-          <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-             <div className="flex items-center justify-between mb-4">
-               <h3 className="font-bold text-slate-900">Product Images</h3>
-               <span className="text-xs font-medium text-slate-500">
-                 {formData.images.length + selectedFiles.length} / {!isMounted ? '...' : (isPro ? 7 : 1)}
-               </span>
-             </div>
-             
-             <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                {formData.images.map((url, i) => (
-                  <div key={`url-${i}`} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm">
-                    <img src={url} alt="Product" className="w-full h-full object-cover" />
-                    <button 
-                      onClick={() => removeImage(i, false)}
-                      className="absolute top-2 right-2 bg-red-500/90 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-lg backdrop-blur-sm"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-
-                {selectedFiles.map((item, i) => (
-                  <div key={`local-${i}`} className="relative group aspect-square rounded-xl overflow-hidden border border-slate-200 shadow-sm ring-2 ring-blue-100">
-                    <img src={item.preview} alt="Pending upload" className="w-full h-full object-cover" />
-                    <div className="absolute inset-0 bg-blue-600/10 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity">
-                      <span className="text-[10px] bg-blue-600 text-white px-2 py-1 rounded-full font-bold">Pending</span>
-                    </div>
-                    <button 
-                      onClick={() => removeImage(i, true)}
-                      className="absolute top-2 right-2 bg-red-500/90 text-white p-1.5 rounded-full opacity-0 group-hover:opacity-100 transition-all hover:bg-red-600 shadow-lg backdrop-blur-sm"
-                    >
-                      <X className="w-3 h-3" />
-                    </button>
-                  </div>
-                ))}
-                
-                 {/* Upload Button */}
-                  {formData.images.length + selectedFiles.length < (!isMounted ? 1 : (isPro ? 7 : 1)) && (
-                    <label className="aspect-square rounded-xl border-2 border-dashed border-slate-300 flex flex-col items-center justify-center cursor-pointer hover:border-blue-500 hover:bg-blue-50 transition-all text-slate-400 hover:text-blue-500 bg-slate-50/50">
-                       <Upload className="w-6 h-6 mb-1" />
-                       <span className="text-xs font-bold">Add Images</span>
-                       <input 
-                         type="file" 
-                         accept="image/*" 
-                         multiple
-                         className="hidden" 
-                         onChange={handleImageUpload}
-                       />
-                    </label>
-                 )}
-             </div>
+            <label className="block text-sm font-semibold text-slate-700 mb-2">Select Product</label>
+            <select
+              value={formData.productId || ''}
+              onChange={(e) => setFormData({ ...formData, productId: e.target.value })}
+              className="w-full px-4 py-3 border-2 border-slate-200 rounded-xl"
+            >
+              <option value="">Choose from your products</option>
+              {products.map((product) => (
+                <option key={product._id} value={product._id}>{product.name} - ৳{product.price}</option>
+              ))}
+            </select>
+            {products.length === 0 && <p className="mt-3 text-xs text-slate-500">No products yet. Add a product from Products first.</p>}
           </div>
 
           {/* DND Fields */}
@@ -639,38 +478,6 @@ export default function EditFormPage() {
             </p>
           </div>
 
-          {/* Stock Management */}
-          {/* Stock Management */}
-          <ProFeatureLock
-            isPro={isPro}
-            featureName="Stock Management"
-            description="Track and manage product inventory with automated updates"
-          >
-            <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
-               <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
-                 <Package className="w-5 h-5 text-slate-600" /> Stock Management
-               </h3>
-               <div className="space-y-4">
-                  <div>
-                    <label className="text-xs font-semibold text-slate-500 uppercase">Current Stock Level</label>
-                    <div className="relative mt-1">
-                      <input 
-                        type="number"
-                        placeholder="Unlimited"
-                        value={formData.settings.stockLimit === null ? '' : formData.settings.stockLimit}
-                        onChange={(e) => setFormData({
-                           ...formData, 
-                           settings: { ...formData.settings, stockLimit: e.target.value === '' ? null : Number(e.target.value) }
-                        })}
-                        className="w-full px-4 py-3 border border-slate-200 rounded-xl focus:border-blue-600 outline-none font-bold"
-                      />
-                    </div>
-                    <p className="text-[10px] text-slate-400 mt-2">Decreases automatically with each order.</p>
-                  </div>
-               </div>
-            </div>
-          </ProFeatureLock>
-
           {/* Delivery Charges */}
           <div className="bg-white rounded-2xl p-6 border border-slate-200 shadow-sm">
              <h3 className="font-bold text-slate-900 mb-4 flex items-center gap-2">
@@ -715,82 +522,56 @@ export default function EditFormPage() {
                 <div className="border-b border-slate-100 pb-4">
                   <h4 className="text-sm font-bold text-slate-700 mb-2">Payment Methods</h4>
                   <div className="space-y-2">
-                    {['bkash', 'nogod', 'rocket'].map(pm => (
-                      <div key={pm} className="bg-slate-50 p-2 rounded-lg">
-                        <label className="flex items-center gap-2 cursor-pointer mb-2">
-                           <input 
-                             type="checkbox"
-                             checked={formData.settings.paymentMethods[pm]?.enabled}
-                             onChange={(e) => setFormData({
-                               ...formData, 
-                               settings: {
-                                 ...formData.settings, 
-                                 paymentMethods: {
-                                   ...formData.settings.paymentMethods,
-                                   [pm]: { ...formData.settings.paymentMethods[pm], enabled: e.target.checked }
-                                 }
-                               }
-                             })}
-                             className="rounded border-slate-300 text-blue-600"
-                           />
-                           <span className="capitalize font-medium text-sm">{pm}</span>
-                        </label>
-                        {formData.settings.paymentMethods[pm]?.enabled && (
-                          <div className="space-y-2 mt-2">
-                            <input 
-                              type="text" 
-                              placeholder={`${pm} Number`}
-                              value={formData.settings.paymentMethods[pm].number}
-                              onChange={(e) => setFormData({
-                                 ...formData, 
-                                 settings: {
-                                   ...formData.settings, 
-                                   paymentMethods: {
-                                     ...formData.settings.paymentMethods,
-                                     [pm]: { ...formData.settings.paymentMethods[pm], number: e.target.value }
-                                   }
-                                 }
-                               })}
-                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white"
-                            />
-                            <textarea
-                              placeholder={`${pm} Payment Instructions (e.g. Send Money to this number)`}
-                              value={formData.settings.paymentMethods[pm].description || ''}
-                              onChange={(e) => setFormData({
-                                 ...formData, 
-                                 settings: {
-                                   ...formData.settings, 
-                                   paymentMethods: {
-                                     ...formData.settings.paymentMethods,
-                                     [pm]: { ...formData.settings.paymentMethods[pm], description: e.target.value }
-                                   }
-                                 }
-                               })}
-                              className="w-full px-3 py-2 text-sm border border-slate-200 rounded bg-white min-h-[60px]"
-                            />
-                          </div>
-                        )}
-                      </div>
-                    ))}
-                    <label className="flex items-center gap-2 p-2 bg-slate-50 rounded-lg">
-                       <input 
-                         type="checkbox" 
-                         checked={formData.settings.paymentMethods.cod?.enabled}
-                         onChange={(e) => setFormData({
-                           ...formData, 
-                           settings: {
-                             ...formData.settings, 
-                             paymentMethods: {
-                               ...formData.settings.paymentMethods,
-                               cod: { enabled: e.target.checked }
-                             }
-                           }
-                         })}
-                         className="rounded border-slate-300 text-blue-600" 
-                       />
-                       <span className="text-sm font-medium">Cash on Delivery</span>
-                    </label>
+                    <div className="rounded-lg bg-slate-50 p-3">
+                      <p className="text-sm font-medium">Cash on Delivery</p>
+                      <textarea
+                        value={formData.settings.paymentMethods.cod?.description || ''}
+                        onChange={(e) => setFormData({
+                          ...formData,
+                          settings: {
+                            ...formData.settings,
+                            paymentMethods: {
+                              cod: { enabled: true, description: e.target.value }
+                            }
+                          }
+                        })}
+                        placeholder="Optional COD/extra delivery charge description"
+                        className="mt-2 min-h-[70px] w-full rounded-lg border border-slate-200 bg-white px-3 py-2 text-sm"
+                      />
+                    </div>
                   </div>
+                </div>
+
+                <div className="border-b border-slate-100 pb-4">
+                  <label className="flex items-center justify-between gap-3">
+                    <span className="text-sm font-bold text-slate-700">Flash Sale</span>
+                    <input
+                      type="checkbox"
+                      checked={formData.settings.flashSale?.enabled || false}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        settings: {
+                          ...formData.settings,
+                          flashSale: { ...formData.settings.flashSale, enabled: e.target.checked }
+                        }
+                      })}
+                      className="rounded border-slate-300 text-blue-600"
+                    />
+                  </label>
+                  {formData.settings.flashSale?.enabled && (
+                    <input
+                      type="datetime-local"
+                      value={formData.settings.flashSale.endDate || ''}
+                      onChange={(e) => setFormData({
+                        ...formData,
+                        settings: {
+                          ...formData.settings,
+                          flashSale: { enabled: true, endDate: e.target.value }
+                        }
+                      })}
+                      className="mt-3 w-full rounded-lg border border-slate-200 px-3 py-2 text-sm"
+                    />
+                  )}
                 </div>
 
                 {/* Features */}

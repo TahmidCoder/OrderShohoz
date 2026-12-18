@@ -10,7 +10,7 @@ import { Mail, Lock, ArrowRight, Loader } from "lucide-react";
 export default function LoginPage() {
   const { data: session } = useSession();
   const router = useRouter();
-  
+
   useEffect(() => {
     if (session) {
       router.push("/dashboard");
@@ -57,10 +57,18 @@ export default function LoginPage() {
           {/* Logo */}
           <div className="text-center mb-8">
             <div className="w-16 h-16 relative rounded-2xl overflow-hidden shadow-lg mx-auto mb-4">
-              <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
+              <img
+                src="/logo.png"
+                alt="OrderShohoz Logo"
+                className="object-cover w-full h-full"
+              />
             </div>
-            <h1 className="text-3xl font-bold text-slate-900 mb-2">Welcome Back</h1>
-            <p className="text-slate-600">Sign in to your OrderShohoz account</p>
+            <h1 className="text-3xl font-bold text-slate-900 mb-2">
+              Welcome Back
+            </h1>
+            <p className="text-slate-600">
+              Sign in to your OrderShohoz account
+            </p>
           </div>
 
           {/* Error Message */}
@@ -85,7 +93,9 @@ export default function LoginPage() {
                 <input
                   type="email"
                   value={formData.email}
-                  onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, email: e.target.value })
+                  }
                   className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:outline-none transition-colors font-medium"
                   placeholder="you@example.com"
                   required
@@ -102,7 +112,9 @@ export default function LoginPage() {
                 <input
                   type="password"
                   value={formData.password}
-                  onChange={(e) => setFormData({ ...formData, password: e.target.value })}
+                  onChange={(e) =>
+                    setFormData({ ...formData, password: e.target.value })
+                  }
                   className="w-full pl-12 pr-4 py-3 border-2 border-slate-200 rounded-xl focus:border-blue-600 focus:outline-none transition-colors font-medium"
                   placeholder="••••••••"
                   required
@@ -133,7 +145,10 @@ export default function LoginPage() {
           <div className="mt-6 text-center">
             <p className="text-slate-600">
               Don't have an account?{" "}
-              <Link href="/signup" className="text-blue-600 hover:text-blue-700 font-semibold">
+              <Link
+                href="/signup"
+                className="text-blue-600 hover:text-blue-700 font-semibold"
+              >
                 Sign up
               </Link>
             </p>
@@ -141,7 +156,10 @@ export default function LoginPage() {
 
           {/* Back to Home */}
           <div className="mt-6 text-center">
-            <Link href="/" className="text-sm text-slate-500 hover:text-slate-700">
+            <Link
+              href="/"
+              className="text-sm text-slate-500 hover:text-slate-700"
+            >
               ← Back to homepage
             </Link>
           </div>
@@ -150,4 +168,3 @@ export default function LoginPage() {
     </div>
   );
 }
-

@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import { useRouter } from "next/navigation";
 import { SessionProvider } from "next-auth/react";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
@@ -9,10 +10,30 @@ import { syncUserWithServer } from "@/lib/userStorage";
 
 export default function DashboardLayout({ children }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [accessChecked, setAccessChecked] = useState(false);
+  const router = useRouter();
 
   useEffect(() => {
     syncUserWithServer();
-  }, []);
+    fetch("/api/user/plan-status")
+      .then(response => response.ok ? response.json() : null)
+      .then(data => {
+        if (data && !data.accessActive) {
+          router.replace("/dashboard/upgrade");
+          return;
+        }
+        setAccessChecked(true);
+      })
+      .catch(() => setAccessChecked(true));
+  }, [router]);
+
+  if (!accessChecked) {
+    return (
+      <div className="grid min-h-screen place-items-center bg-slate-50">
+        <div className="h-8 w-8 animate-spin rounded-full border-2 border-slate-200 border-t-blue-600" />
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-slate-50 flex">

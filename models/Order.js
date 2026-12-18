@@ -11,6 +11,11 @@ const OrderSchema = new mongoose.Schema({
     ref: 'User',
     required: true
   },
+  customerId: {
+    type: mongoose.Schema.Types.ObjectId,
+    ref: 'Customer',
+    default: null
+  },
   customerData: {
     type: Map,
     of: mongoose.Schema.Types.Mixed,
@@ -37,11 +42,16 @@ const OrderSchema = new mongoose.Schema({
     type: Number,
     default: 0
   },
-  paymentDetails: {
-    trxId: String,
-    phoneNumber: String
+  quantity: {
+    type: Number,
+    default: 1,
+    min: 1
   },
   isEdited: {
+    type: Boolean,
+    default: false
+  },
+  stockDeducted: {
     type: Boolean,
     default: false
   }

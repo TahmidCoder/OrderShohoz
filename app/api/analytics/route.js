@@ -24,6 +24,12 @@ export async function GET(req) {
     // Get user to check plan
     const user = await User.findById(userIdStr);
     const userPlan = user?.plan || 'free';
+    const now = Date.now();
+    const trialActive = Boolean(user?.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
+    const paidActive = user?.plan === 'pro' && user?.planExpiresAt && new Date(user.planExpiresAt).getTime() > now;
+    if (!trialActive && !paidActive) {
+      return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
+    }
 
     // Filter by userId - cast to ObjectId for aggregation
     const userId = new mongoose.Types.ObjectId(userIdStr);
@@ -33,13 +39,21 @@ export async function GET(req) {
       query.formId = new mongoose.Types.ObjectId(formId);
     }
 
-    const todayStart = new Date();
-    todayStart.setHours(0, 0, 0, 0);
-    const todayStr = new Date().toISOString().split('T')[0];
-
-    const monthStart = new Date();
-    monthStart.setDate(1);
-    monthStart.setHours(0, 0, 0, 0);
+    const BANGLADESH_OFFSET_MS = 6 * 60 * 60 * 1000;
+    const nowUtc = new Date();
+    const bangladeshNow = new Date(nowUtc.getTime() + BANGLADESH_OFFSET_MS);
+    const localDatePrefix = (date) =>
+      `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
+    const todayStr = localDatePrefix(bangladeshNow);
+    const todayStart = new Date(
+      Date.UTC(bangladeshNow.getUTCFullYear(), bangladeshNow.getUTCMonth(), bangladeshNow.getUTCDate()) -
+        BANGLADESH_OFFSET_MS
+    );
+    const monthStart = new Date(
+      Date.UTC(bangladeshNow.getUTCFullYear(), bangladeshNow.getUTCMonth(), 1) -
+        BANGLADESH_OFFSET_MS
+    );
+    const chartStart = new Date(todayStart.getTime() - 29 * 24 * 60 * 60 * 1000);
 
     // Fetch basic stats
     const [
@@ -53,7 +67,9 @@ export async function GET(req) {
       todayRevenueResult,
       todayStatusCounts,
       recentOrders,
-      monthlyOrders
+      monthlyOrders,
+      monthRevenueResult,
+      cancelledOrders
     ] = await Promise.all([
       Order.countDocuments(query),
       Order.countDocuments({ ...query, status: 'pending' }),
@@ -67,12 +83,12 @@ export async function GET(req) {
         { 
           $match: { 
             ...query, 
-            createdAt: { $gte: new Date(new Date().setDate(new Date().getDate() - 30)) } 
+            createdAt: { $gte: chartStart }
           } 
         },
         {
           $group: {
-            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt" } },
+            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "+06:00" } },
             count: { $sum: 1 },
             revenue: { 
               $sum: { 
@@ -97,24 +113,25 @@ export async function GET(req) {
           { $group: { _id: "$status", count: { $sum: 1 } } }
       ]),
       Order.find(query).sort({ createdAt: -1 }).limit(5).populate('formId', 'title'),
-      Order.countDocuments({ ...query, createdAt: { $gte: monthStart } })
+      Order.countDocuments({ ...query, createdAt: { $gte: monthStart } }),
+      Order.aggregate([
+        { $match: { ...query, createdAt: { $gte: monthStart }, status: 'delivered' } },
+        { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
+      ]),
+      Order.countDocuments({ ...query, status: 'cancelled', createdAt: { $gte: monthStart } })
     ]);
 
     // Analytics data - ALWAYS TRACK, but only display if user has access
     let views = 0;
-    let clicks = 0;
     let todayViews = 0;
-    let todayClicks = 0;
     let stockInfo = null;
 
     if (formId && formId !== 'all') {
       const selectedFormDoc = await Form.findById(formId);
       views = selectedFormDoc?.views || 0;
-      clicks = selectedFormDoc?.clicks || 0;
       
       const dailyStat = await FormStat.findOne({ formId, date: todayStr });
       todayViews = dailyStat?.views || 0;
-      todayClicks = dailyStat?.clicks || 0;
 
       stockInfo = {
           initial: selectedFormDoc?.settings?.initialStock || selectedFormDoc?.settings?.stockLimit || 0,
@@ -123,14 +140,12 @@ export async function GET(req) {
     } else {
       const allForms = await Form.find({ userId });
       views = allForms.reduce((sum, f) => sum + (f.views || 0), 0);
-      clicks = allForms.reduce((sum, f) => sum + (f.clicks || 0), 0);
 
       const allDailyStats = await FormStat.find({ 
           formId: { $in: allForms.map(f => f._id) }, 
           date: todayStr 
       });
       todayViews = allDailyStats.reduce((sum, s) => sum + (s.views || 0), 0);
-      todayClicks = allDailyStats.reduce((sum, s) => sum + (s.clicks || 0), 0);
     }
 
     // Calculate Conversion Rate
@@ -176,23 +191,23 @@ export async function GET(req) {
       todaysStats: {
         orders: todayOrders,
         revenue: (todayRevenueResult[0]?.total || 0) + (todayRevenueResult[0]?.delivery || 0),
-        views: showAnalytics ? todayViews : 0,
-        conversionRate: showAnalytics ? parseFloat(todayConversionRate) : 0,
-        clicks: showAnalytics ? todayClicks : 0
+        views: todayViews,
+        conversionRate: parseFloat(todayConversionRate),
       },
       busiestDay,
-      views: showAnalytics ? views : 0, // Hide if Free plan
-      conversionRate: showAnalytics ? parseFloat(conversionRate) : 0,
-      clicks: showAnalytics ? clicks : 0,
+      views,
+      conversionRate: parseFloat(conversionRate),
       uniqueCustomers: showCustomerInsights ? uniqueCustomers : null, // Pro only
       stockInfo,
       recentOrders,
       monthlyOrders,
+      monthRevenue: (monthRevenueResult[0]?.total || 0) + (monthRevenueResult[0]?.delivery || 0),
+      cancelledOrders,
+      returnRate: monthlyOrders > 0 ? Number(((cancelledOrders / monthlyOrders) * 100).toFixed(1)) : 0,
       // Internal tracking (always available for backend)
       _internal: {
         actualViews: views,
         actualConversionRate: parseFloat(conversionRate),
-        actualClicks: clicks,
         actualUniqueCustomers: uniqueCustomers
       }
     };

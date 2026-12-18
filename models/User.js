@@ -44,6 +44,14 @@ const UserSchema = new mongoose.Schema({
     type: Date,
     default: null
   },
+  trialStartedAt: {
+    type: Date,
+    default: null
+  },
+  trialExpiresAt: {
+    type: Date,
+    default: null
+  },
 
   branding: {
     businessName: String,

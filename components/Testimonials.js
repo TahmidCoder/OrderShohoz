@@ -1,7 +1,7 @@
 "use client";
 
 import { motion } from "framer-motion";
-import { Star, Quote } from "lucide-react";
+import { Quote, Star } from "lucide-react";
 
 export default function Testimonials() {
   const testimonials = [
@@ -11,7 +11,7 @@ export default function Testimonials() {
       avatar: "RA",
       rating: 5,
       text: "OrderShohoz সেরা অনলাইন অর্ডার ম্যানেজমেন্ট সিস্টেম! আগে ম্যানুয়ালি অর্ডার নিতাম, এখন সব অটোমেটেড। আমার কাস্টমাররা এই স্মার্ট সিস্টেম খুব পছন্দ করে।",
-      gradient: "from-blue-500 to-cyan-500"
+      gradient: "from-blue-500 to-cyan-500",
     },
     {
       name: "ফাতিমা খাতুন",
@@ -19,7 +19,7 @@ export default function Testimonials() {
       avatar: "FK",
       rating: 5,
       text: "অটোমেটিক ডেলিভারি ক্যালকুলেশন ফিচারটি আমার প্রতি মাসে ৩০+ ঘণ্টা সময় বাঁচিয়েছে। ড্যাশবোর্ডটি ব্যবহার করা এত সহজ যে আমার টিম মেম্বাররা কয়েক মিনিটেই শিখে ফেলেছে!",
-      gradient: "from-purple-500 to-pink-500"
+      gradient: "from-purple-500 to-pink-500",
     },
     {
       name: "করিম হাসান",
@@ -27,106 +27,57 @@ export default function Testimonials() {
       avatar: "KH",
       rating: 5,
       text: "আমার ব্যবসার জন্য সেরা ইনভেস্টমেন্ট! কাস্টম ব্র্যান্ডিং ফিচারের কারণে আমার অর্ডার ফর্মগুলো খুবই প্রফেশনাল দেখায়। প্রথম মাসেই সেলস ৪০% বেড়ে গেছে।",
-      gradient: "from-emerald-500 to-teal-500"
-    }
+      gradient: "from-emerald-500 to-teal-500",
+    },
   ];
 
   return (
-    <section className="py-32 bg-gradient-to-b from-white via-indigo-50/30 to-white relative overflow-hidden">
-      {/* Decorative Background */}
-      <div className="absolute top-0 right-0 w-96 h-96 bg-purple-200/30 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 left-0 w-96 h-96 bg-blue-200/30 rounded-full blur-3xl" />
-
-      <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 relative z-10">
-        {/* Section Header */}
+    <section className="bg-white py-20 sm:py-28">
+      <div className="mx-auto max-w-7xl px-5 sm:px-6 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          transition={{ duration: 0.6 }}
-          className="text-center mb-20"
         >
-          <span className="inline-block px-4 py-1.5 rounded-full bg-gradient-to-r from-purple-50 to-pink-50 border border-purple-200/50 text-purple-700 text-sm font-semibold mb-6">
-            গ্রাহকদের গল্প
-          </span>
-          <h2 className="text-4xl lg:text-5xl font-extrabold tracking-tight mb-6">
-            <span className="text-slate-900">পছন্দ করেছে</span>{" "}
-            <span className="text-transparent bg-clip-text bg-gradient-to-r from-purple-600 via-pink-600 to-orange-600">
-              ১০০০+ ব্যবসা
-            </span>
-          </h2>
-          <p className="text-xl text-slate-600 max-w-2xl mx-auto">
-            দেখুন বাংলাদেশের ব্যবসায়ীরা OrderShohoz সম্পর্কে কী বলছেন
+          <p className="text-sm font-bold text-emerald-700">
+            ব্যবসায়ীদের অভিজ্ঞতা
           </p>
+          <h2 className="mt-3 max-w-2xl text-3xl font-bold leading-tight text-slate-950 sm:text-4xl">
+            বাংলাদেশি ব্যবসায়ীরা যেভাবে ব্যবহার করছেন
+          </h2>
         </motion.div>
 
-        {/* Testimonials Grid */}
-        <div className="grid md:grid-cols-3 gap-8">
+        <div className="mt-12 grid gap-5 md:grid-cols-3">
           {testimonials.map((testimonial, index) => (
-            <motion.div
-              key={index}
-              initial={{ opacity: 0, y: 40 }}
+            <motion.article
+              key={testimonial.name}
+              initial={{ opacity: 0, y: 24 }}
               whileInView={{ opacity: 1, y: 0 }}
               viewport={{ once: true }}
-              transition={{ delay: index * 0.15, duration: 0.6 }}
-              className="group relative"
+              transition={{ delay: index * 0.1 }}
+              className="flex min-h-72 flex-col rounded-lg border border-slate-200 p-7"
             >
-              {/* Glow Effect */}
-              <div className={`absolute -inset-0.5 bg-gradient-to-r ${testimonial.gradient} rounded-3xl opacity-0 group-hover:opacity-30 blur transition-opacity duration-500`} />
-
-              {/* Card */}
-              <div className="relative h-full bg-white p-8 rounded-3xl border border-slate-200 shadow-lg hover:shadow-2xl transition-all duration-500">
-                {/* Quote Icon */}
-                <div className={`w-12 h-12 rounded-xl bg-gradient-to-br ${testimonial.gradient} flex items-center justify-center mb-6 shadow-lg`}>
-                  <Quote className="w-6 h-6 text-white" />
-                </div>
-
-                {/* Stars */}
-                <div className="flex gap-1 mb-6">
+              <div className="flex items-center justify-between">
+                <Quote className="h-6 w-6 text-emerald-700" />
+                <div className="flex gap-0.5 text-amber-500">
                   {[...Array(testimonial.rating)].map((_, i) => (
-                    <Star key={i} className="w-5 h-5 fill-yellow-400 text-yellow-400" />
+                    <Star key={i} className="h-4 w-4 fill-current" />
                   ))}
                 </div>
-
-                {/* Testimonial Text */}
-                <p className="text-slate-600 leading-relaxed mb-8 text-sm font-medium">
-                  "{testimonial.text}"
-                </p>
-
-                {/* Author */}
-                <div className="flex items-center gap-4">
-                  <div className={`w-12 h-12 rounded-full bg-gradient-to-br ${testimonial.gradient} flex items-center justify-center text-white font-bold shadow-lg`}>
-                    {testimonial.avatar}
-                  </div>
-                  <div>
-                    <div className="font-bold text-slate-900">{testimonial.name}</div>
-                    <div className="text-sm text-slate-500">{testimonial.role}</div>
-                  </div>
-                </div>
-
-                {/* Bottom Accent */}
-                <div className={`absolute bottom-0 left-0 right-0 h-1 bg-gradient-to-r ${testimonial.gradient} rounded-b-3xl opacity-0 group-hover:opacity-100 transition-opacity duration-500`} />
               </div>
-            </motion.div>
+              <p className="mt-7 flex-1 leading-7 text-slate-700">
+                “{testimonial.text}”
+              </p>
+              <div className="mt-8 border-t border-slate-100 pt-5">
+                <p className="font-bold text-slate-950">{testimonial.name}</p>
+                <p className="mt-1 text-sm text-slate-500">
+                  {testimonial.role}
+                </p>
+              </div>
+            </motion.article>
           ))}
         </div>
-
-        {/* Bottom Trust Badge */}
-        <motion.div
-          initial={{ opacity: 0, y: 30 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true }}
-          transition={{ delay: 0.6, duration: 0.6 }}
-          className="mt-16 text-center"
-        >
-          <div className="inline-flex items-center gap-2 px-6 py-3 bg-gradient-to-r from-yellow-50 to-orange-50 border border-yellow-200/50 rounded-full">
-            <Star className="w-5 h-5 fill-yellow-400 text-yellow-400" />
-            <span className="font-bold text-slate-900">৪.৯/৫</span>
-            <span className="text-slate-600">৫০০+ রিভিউ থেকে</span>
-          </div>
-        </motion.div>
       </div>
     </section>
   );
 }
-

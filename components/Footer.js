@@ -2,7 +2,7 @@
 
 import { motion } from "framer-motion";
 import Link from "next/link";
-import { LayoutDashboard, Mail, MapPin, Phone, ArrowRight } from "lucide-react";
+import { ArrowRight, Mail, MapPin, Phone } from "lucide-react";
 
 export default function Footer() {
   const footerLinks = {
@@ -12,94 +12,71 @@ export default function Footer() {
     ],
     Company: [
       { name: "আমাদের সম্পর্কে", href: "/about" },
-      { name: "যোগাযোগ", href: "/contact" }
+      { name: "যোগাযোগ", href: "/contact" },
     ],
     Resources: [
       { name: "ডকুমেন্টেশন", href: "#" },
       { name: "হেল্প সেন্টার", href: "#" },
       { name: "কমিউনিটি", href: "#" },
-      { name: "স্ট্যাটাস", href: "#" }
     ],
-    Legal: [
-      { name: "গোপনীয়তা", href: "#" },
-      { name: "শর্তাবলী", href: "#" },
-      { name: "কুকিজ পলিসি", href: "#" },
-      { name: "লাইসেন্স", href: "#" }
-    ]
   };
 
   return (
-    <footer className="relative bg-gradient-to-br from-slate-900 via-slate-800 to-slate-900 text-white overflow-hidden">
-      {/* Decorative Elements */}
-      <div className="absolute top-0 left-0 w-96 h-96 bg-blue-500/10 rounded-full blur-3xl" />
-      <div className="absolute bottom-0 right-0 w-96 h-96 bg-purple-500/10 rounded-full blur-3xl" />
-      
-      {/* Main Footer Content */}
-      <div className="relative z-10 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 pt-20 pb-12">
-        {/* Top Section - CTA */}
+    <footer className="bg-slate-950 text-white">
+      <div className="mx-auto max-w-7xl px-5 py-16 sm:px-6 sm:py-20 lg:px-8">
         <motion.div
-          initial={{ opacity: 0, y: 30 }}
+          initial={{ opacity: 0, y: 20 }}
           whileInView={{ opacity: 1, y: 0 }}
           viewport={{ once: true }}
-          className="mb-16 text-center"
+          className="flex flex-col items-start justify-between gap-8 border-b border-slate-800 pb-14 md:flex-row md:items-end"
         >
-          <div className="max-w-3xl mx-auto bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600 rounded-3xl p-12 shadow-2xl">
-            <h3 className="text-3xl md:text-4xl font-bold mb-4">শুরু করতে প্রস্তুত?</h3>
-            <p className="text-lg text-blue-100 mb-8">১০০০+ ব্যবসায়ীদের সাথে যোগ দিন যারা ইতোমধ্যে OrderShohoz ব্যবহার করছেন</p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center">
-              <a href="/signup" className="group px-8 py-4 bg-white text-blue-600 font-bold rounded-xl hover:bg-blue-50 transition-all shadow-lg hover:shadow-xl hover:-translate-y-1 inline-flex items-center justify-center">
-                ফ্রি ট্রায়াল শুরু করুন
-                <ArrowRight className="inline-block ml-2 w-5 h-5 group-hover:translate-x-1 transition-transform" />
-              </a>
-              <button className="px-8 py-4 bg-white/10 backdrop-blur-sm border-2 border-white/30 text-white font-bold rounded-xl hover:bg-white/20 transition-all">
-                ডেমো শিডিউল করুন
-              </button>
-            </div>
+          <div className="max-w-2xl">
+            <p className="text-sm font-bold text-emerald-400">পরের ধাপ</p>
+            <h2 className="mt-3 text-3xl font-bold leading-tight sm:text-5xl">
+              আজই শুরু করুন অর্ডার ব্যবস্থাপনা
+            </h2>
           </div>
+          <a
+            href="/signup"
+            className="inline-flex h-12 items-center gap-2 rounded-md bg-emerald-600 px-5 text-sm font-bold text-white transition hover:bg-emerald-500"
+          >
+            ফ্রি অ্যাকাউন্ট খুলুন <ArrowRight className="h-4 w-4" />
+          </a>
         </motion.div>
 
-        {/* Links Grid */}
-        <div className="grid grid-cols-2 md:grid-cols-6 gap-8 mb-16">
-          {/* Brand Column */}
-          <div className="col-span-2">
-            <div className="flex items-center gap-3 mb-6">
-              <div className="w-16 h-12 relative rounded-xl overflow-hidden shadow-lg">
-                <img src="/logo.jpg" alt="OrderShohoz Logo" className="object-cover w-full h-full" />
-              </div>
-              <span className="font-bold text-2xl tracking-tight">OrderShohoz</span>
+        <div className="grid gap-10 pt-12 sm:grid-cols-2 md:grid-cols-5">
+          <div className="sm:col-span-2 md:col-span-2">
+            <div className="flex items-center gap-2">
+              <img
+                src="/logo.png"
+                alt=""
+                className="h-10 w-12 object-contain"
+              />
+              <span className="brand-latin text-xl font-bold">OrderShohoz</span>
             </div>
-            <p className="text-slate-400 mb-6 leading-relaxed">
-              বাংলাদেশি ছোট ব্যবসার জন্য #১ অনলাইন অর্ডার ম্যানেজমেন্ট টুল ও ইনভেন্টরি ট্র্যাকিং SaaS প্ল্যাটফর্ম।
+            <p className="mt-5 max-w-sm leading-7 text-slate-400">
+              বাংলাদেশের ছোট ও মাঝারি ব্যবসার জন্য সহজ অনলাইন অর্ডার ও ইনভেন্টরি
+              ব্যবস্থাপনা।
             </p>
-            <div className="space-y-3">
-              <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
-                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">support@OrderShohoz.com</span>
-              </div>
-              <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
-                <Phone className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">+880 1XXX-XXXXXX</span>
-              </div>
-              <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
-                <MapPin className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">Sylhet, Bangladesh</span>
-              </div>
-            </div>
+            <a
+              href="mailto:support@OrderShohoz.com"
+              className="mt-5 inline-flex items-center gap-2 text-sm text-slate-300 hover:text-white"
+            >
+              <Mail className="h-4 w-4" /> mdtahmid0003@gmail.com
+            </a>
           </div>
 
-          {/* Links Columns */}
           {Object.entries(footerLinks).map(([category, links]) => (
             <div key={category}>
-              <h4 className="font-bold text-white mb-4">{category}</h4>
-              <ul className="space-y-3">
+              <h3 className="text-sm font-bold text-white">{category}</h3>
+              <ul className="mt-4 space-y-3">
                 {links.map((link) => (
                   <li key={link.name}>
-                    <Link 
-                      href={link.href} 
-                      className="text-slate-400 hover:text-white transition-colors text-sm font-medium inline-flex items-center group"
+                    <Link
+                      href={link.href}
+                      className="text-sm text-slate-400 transition hover:text-white"
                     >
                       {link.name}
-                      <ArrowRight className="w-3 h-3 ml-1 opacity-0 -translate-x-2 group-hover:opacity-100 group-hover:translate-x-0 transition-all" />
                     </Link>
                   </li>
                 ))}
@@ -108,24 +85,13 @@ export default function Footer() {
           ))}
         </div>
 
-        {/* Bottom Bar */}
-        <div className="pt-8 border-t border-slate-700/50">
-          <div className="flex flex-col md:flex-row justify-between items-center gap-4">
-            <p className="text-slate-400 text-sm">
-              &copy; {new Date().getFullYear()} OrderShohoz. সর্বস্বত্ব সংরক্ষিত। বাংলাদেশি ডেভেলপার দিয়ে তৈরি
-            </p>
-            {/* Email */}
-           <div className="flex items-center gap-3 text-slate-400 hover:text-white transition-colors group">
-                <Mail className="w-5 h-5 group-hover:scale-110 transition-transform" />
-                <span className="text-sm">support@OrderShohoz.com</span>
-              </div>
-          </div>
+        <div className="mt-12 flex flex-col gap-3 border-t border-slate-800 pt-6 text-sm text-slate-500 sm:flex-row sm:items-center sm:justify-between">
+          <p>
+            &copy; {new Date().getFullYear()} OrderShohoz. সর্বস্বত্ব সংরক্ষিত।
+          </p>
+          <p>বাংলাদেশে তৈরি</p>
         </div>
       </div>
-
-      {/* Bottom Gradient Line */}
-      <div className="h-1 bg-gradient-to-r from-blue-600 via-indigo-600 to-purple-600" />
     </footer>
   );
 }
-
