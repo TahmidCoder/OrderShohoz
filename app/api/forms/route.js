@@ -24,15 +24,21 @@ export async function GET(req) {
       .sort({ createdAt: -1 })
       .lean();
 
-    // Parallel processing for performance
-    const formsWithOrderCount = await Promise.all(forms.map(async (form) => {
-        const orderCount = await Order.countDocuments({ formId: form._id });
-        return {
-          ...form,
-          productName: form.productId?.name || form.productName || 'Product unavailable',
-          orderCount,
-          views: form.views || 0
-        };
+    const formIds = forms.map((form) => form._id);
+    const orderCounts = formIds.length
+      ? await Order.aggregate([
+          { $match: { formId: { $in: formIds } } },
+          { $group: { _id: "$formId", count: { $sum: 1 } } },
+        ])
+      : [];
+    const orderCountByForm = new Map(
+      orderCounts.map((item) => [String(item._id), item.count])
+    );
+    const formsWithOrderCount = forms.map((form) => ({
+      ...form,
+      productName: form.productId?.name || form.productName || 'Product unavailable',
+      orderCount: orderCountByForm.get(String(form._id)) || 0,
+      views: form.views || 0
     }));
 
     return NextResponse.json({ forms: formsWithOrderCount }, { status: 200 });
@@ -84,12 +90,8 @@ export async function POST(req) {
       userId: session.user.id,
       title,
       productId: product._id,
-      productName: product.name,
-      productDescription: product.description,
-      price: product.price,
       fields,
       deliveryCharges: deliveryCharges || { insideCity: 0, outsideCity: 0 },
-      images: product.images || [],
       settings: settings || {}
     });
 

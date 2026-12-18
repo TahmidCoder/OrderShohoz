@@ -2,7 +2,6 @@
 
 import { useState, useEffect } from "react";
 import { useRouter } from "next/navigation";
-import { SessionProvider } from "next-auth/react";
 import Sidebar from "@/components/dashboard/Sidebar";
 import DashboardHeader from "@/components/dashboard/DashboardHeader";
 import SubscriptionAlert from "@/components/dashboard/SubscriptionAlert";
@@ -11,6 +10,7 @@ import { syncUserWithServer } from "@/lib/userStorage";
 export default function DashboardLayout({ children }) {
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [accessChecked, setAccessChecked] = useState(false);
+  const [subscriptionStatus, setSubscriptionStatus] = useState(null);
   const router = useRouter();
 
   useEffect(() => {
@@ -18,6 +18,12 @@ export default function DashboardLayout({ children }) {
     fetch("/api/user/plan-status")
       .then(response => response.ok ? response.json() : null)
       .then(data => {
+        setSubscriptionStatus(data ? {
+          ...data,
+          remainingDays: data.trialExpiresAt
+            ? Math.ceil((new Date(data.trialExpiresAt).getTime() - Date.now()) / 86400000)
+            : null,
+        } : null);
         if (data && !data.accessActive) {
           router.replace("/dashboard/upgrade");
           return;
@@ -40,7 +46,7 @@ export default function DashboardLayout({ children }) {
       <Sidebar isMobileOpen={isMobileOpen} setIsMobileOpen={setIsMobileOpen} />
       
       <div className="flex-1 flex flex-col min-w-0">
-        <SubscriptionAlert />
+        <SubscriptionAlert status={subscriptionStatus} />
         <DashboardHeader setIsMobileOpen={setIsMobileOpen} />
         
         <main className="flex-1 p-6 overflow-auto">

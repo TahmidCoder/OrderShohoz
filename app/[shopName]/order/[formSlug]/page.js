@@ -1,7 +1,11 @@
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
 import User from '@/models/User';
+import '@/models/Product';
 import PublicOrderForm from './PublicOrderForm';
+
+export const dynamic = 'force-dynamic';
+export const revalidate = 0;
 
 export async function generateMetadata({ params }) {
   const { shopName, formSlug } = await params;
@@ -10,7 +14,9 @@ export async function generateMetadata({ params }) {
   const user = await User.findOne({ shopName: shopName.toLowerCase() });
   if (!user) return { title: 'Shop Not Found' };
 
-  const form = await Form.findOne({ slug: formSlug, userId: user._id }).lean();
+  const form = await Form.findOne({ slug: formSlug, userId: user._id })
+    .populate('productId', 'name')
+    .lean();
   
   if (!form) {
     return {
@@ -20,7 +26,7 @@ export async function generateMetadata({ params }) {
 
   return {
     title: `${form.title} - ${user.branding?.businessName || user.name}`,
-    description: `Place your order for ${form.productName || form.title}`,
+    description: `Place your order for ${form.productId?.name || form.title}`,
   };
 }
 
@@ -35,7 +41,7 @@ export default async function OrderPage({ params }) {
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-slate-900 mb-4">Shop Not Found</h1>
-          <p className="text-slate-600">The shop you're looking for doesn't exist.</p>
+          <p className="text-slate-600">The shop you&apos;re looking for doesn&apos;t exist.</p>
         </div>
       </div>
     );
@@ -45,14 +51,16 @@ export default async function OrderPage({ params }) {
   // Free users are now allowed to have 1 public form.
   // We've enforced the 1-form limit at creation time.
 
-  const form = await Form.findOne({ slug: formSlug, userId: user._id }).lean();
+  const form = await Form.findOne({ slug: formSlug, userId: user._id })
+    .populate('productId')
+    .lean();
 
   if (!form) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-slate-50">
         <div className="text-center">
           <h1 className="text-4xl font-bold text-slate-900 mb-4">Form Not Found</h1>
-          <p className="text-slate-600">The form you're looking for doesn't exist.</p>
+          <p className="text-slate-600">The form you&apos;re looking for doesn&apos;t exist.</p>
         </div>
       </div>
     );
@@ -76,8 +84,19 @@ export default async function OrderPage({ params }) {
     );
   }
 
-  // Convert MongoDB documents to plain objects
-  const formData = JSON.parse(JSON.stringify(form));
+  const liveProduct =
+    form.productId && typeof form.productId === 'object' ? form.productId : null;
+  const formData = JSON.parse(JSON.stringify({
+    ...form,
+    ...(liveProduct ? {
+      productName: liveProduct.name,
+      productDescription: liveProduct.description,
+      price: liveProduct.price,
+      images: liveProduct.images || [],
+      videoUrl: liveProduct.videoUrl || '',
+      publicVariants: (liveProduct.variants || []).filter((variant) => !variant.isPrivate),
+    } : {}),
+  }));
   const userData = JSON.parse(JSON.stringify(user));
 
   return <PublicOrderForm form={formData} user={userData} />;

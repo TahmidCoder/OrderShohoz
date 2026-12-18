@@ -43,11 +43,14 @@ export default function Sidebar({ isMobileOpen, setIsMobileOpen }) {
     };
 
     checkUpgradeVisibility();
-    const interval = setInterval(checkUpgradeVisibility, 5000); // Re-check more frequently
+    const handleUserUpdate = () => checkUpgradeVisibility();
+    window.addEventListener('order-sohoj:user-updated', handleUserUpdate);
+    window.addEventListener('storage', handleUserUpdate);
 
     return () => {
       window.removeEventListener("resize", checkScreen);
-      clearInterval(interval);
+      window.removeEventListener('order-sohoj:user-updated', handleUserUpdate);
+      window.removeEventListener('storage', handleUserUpdate);
     };
   }, []);
 

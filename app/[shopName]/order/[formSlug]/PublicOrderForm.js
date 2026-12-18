@@ -6,8 +6,12 @@ import {
   CheckCircle2,
   Download,
   ChevronRight,
+  ChevronLeft,
+  ChevronDown,
   Maximize2,
   ShoppingBag,
+  Lock,
+  X,
 } from "lucide-react";
 import { toast } from "sonner";
 import jsPDF from "jspdf";
@@ -18,6 +22,43 @@ import {
   getOrderQuantity,
   isQuantityField,
 } from "@/lib/orderPricing";
+
+const getVideoEmbed = (url) => {
+  if (!url) return null;
+  try {
+    const parsed = new URL(url);
+    const host = parsed.hostname.replace(/^www\./, "");
+    if (host.includes("youtube.com")) {
+      const id =
+        parsed.searchParams.get("v") ||
+        parsed.pathname.split("/").filter(Boolean).pop();
+      return id
+        ? {
+            type: "iframe",
+            src: `https://www.youtube-nocookie.com/embed/${id}`,
+          }
+        : null;
+    }
+    if (host === "youtu.be") {
+      const id = parsed.pathname.slice(1).split("/")[0];
+      return id
+        ? {
+            type: "iframe",
+            src: `https://www.youtube-nocookie.com/embed/${id}`,
+          }
+        : null;
+    }
+    if (host.includes("vimeo.com")) {
+      const id = parsed.pathname.split("/").filter(Boolean).pop();
+      return id
+        ? { type: "iframe", src: `https://player.vimeo.com/video/${id}` }
+        : null;
+    }
+  } catch {}
+  return /\.(mp4|webm|ogg)(\?.*)?$/i.test(url)
+    ? { type: "video", src: url }
+    : { type: "iframe", src: url };
+};
 
 // Helper to extract customer info
 const extractInfo = (customerData) => {
@@ -38,6 +79,28 @@ const extractInfo = (customerData) => {
     address: findValue(["address", "location", "area", "city"]) || "N/A",
   };
 };
+
+// UI-only: status -> colours
+const STATUS_STYLES = {
+  delivered: {
+    bar: "bg-emerald-500",
+    badge: "bg-emerald-50 text-emerald-700 border-emerald-200",
+  },
+  confirmed: {
+    bar: "bg-blue-500",
+    badge: "bg-blue-50 text-blue-700 border-blue-200",
+  },
+  cancelled: {
+    bar: "bg-red-500",
+    badge: "bg-red-50 text-red-700 border-red-200",
+  },
+  pending: {
+    bar: "bg-orange-500",
+    badge: "bg-orange-50 text-orange-700 border-orange-200",
+  },
+};
+const getStatusStyle = (status) =>
+  STATUS_STYLES[status] || STATUS_STYLES.pending;
 
 export default function PublicOrderForm({ form, user }) {
   const [formData, setFormData] = useState({});
@@ -296,9 +359,9 @@ export default function PublicOrderForm({ form, user }) {
 
     return `
 <div style="font-family: 'Inter', sans-serif; padding: 40px; color: #1e293b; max-width: 800px; margin: 0 auto; background: white; line-height: 1.2;">
-  
+
   <div style="display: flex; justify-content: space-between; align-items: center; border-bottom: 2px solid #f1f5f9; padding-bottom: 20px; margin-bottom: 40px;">
-    
+
     <div style="display: flex; align-items: center; gap: 12px;">
       ${branding.logo ? `<img src="${branding.logo}" style="height: 40px; width: auto; object-fit: contain; display: block;" />` : ""}
       <span style="font-size: 22px; font-weight: 800; color: ${primaryColor}; margin: 0; padding: 0; line-height: 1;">
@@ -324,11 +387,11 @@ export default function PublicOrderForm({ form, user }) {
       <div style="font-size: 11px; font-weight: 700; text-transform: uppercase; color: #94a3b8; margin-bottom: 10px;">Order Info</div>
       <div style="background: #f8fafc; padding: 18px; border-radius: 12px; border: 1px solid #f1f5f9; min-height: 80px;">
         <div style="display: flex; justify-content: space-between; margin-bottom: 6px; font-size: 14px;">
-          <span style="color: #64748b;">Order ID:</span> 
+          <span style="color: #64748b;">Order ID:</span>
           <strong style="color: #0f172a;">#${order._id.slice(-6).toUpperCase()}</strong>
         </div>
         <div style="display: flex; justify-content: space-between; font-size: 14px;">
-          <span style="color: #64748b;">Date:</span> 
+          <span style="color: #64748b;">Date:</span>
           <strong style="color: #0f172a;">${new Date(order.createdAt).toLocaleDateString()}</strong>
         </div>
       </div>
@@ -487,55 +550,124 @@ export default function PublicOrderForm({ form, user }) {
     }
   };
 
+  // ---------- Shared UI pieces (presentation only) ----------
+  const BrandLogo = ({ size = "md" }) => (
+    <div className="flex items-center gap-2.5 min-w-0">
+      {branding.logo ? (
+        <img
+          src={branding.logo}
+          alt="Logo"
+          className={`${size === "lg" ? "h-10" : "h-8"} w-auto object-contain shrink-0`}
+        />
+      ) : (
+        <div
+          className={`${size === "lg" ? "w-10 h-10" : "w-8 h-8"} rounded-lg flex items-center justify-center text-white shrink-0`}
+          style={{ backgroundColor: primaryColor }}
+        >
+          <ShoppingBag size={size === "lg" ? 20 : 16} />
+        </div>
+      )}
+      <span
+        className={`${size === "lg" ? "text-2xl" : "text-lg sm:text-xl"} font-extrabold tracking-tight text-slate-900 truncate`}
+      >
+        {branding.businessName === "OrderShohoj" ? (
+          <>
+            Order<span style={{ color: primaryColor }}>Shohoj</span>
+          </>
+        ) : (
+          branding.businessName
+        )}
+      </span>
+    </div>
+  );
+
+  const SectionTitle = ({ step, children }) => (
+    <div className="flex items-center gap-3 mb-4">
+      <span
+        className="flex h-7 w-7 shrink-0 items-center justify-center rounded-full text-xs font-bold text-white"
+        style={{ backgroundColor: primaryColor }}
+      >
+        {step}
+      </span>
+      <h3 className="text-sm font-bold uppercase tracking-wider text-slate-800">
+        {children}
+      </h3>
+    </div>
+  );
+
   if (viewMode === "loading") {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="w-6 h-6 border-2 border-blue-600 border-t-transparent rounded-full animate-spin"></div>
+        <div
+          className="w-8 h-8 border-[3px] border-t-transparent rounded-full animate-spin"
+          style={{ borderColor: primaryColor, borderTopColor: "transparent" }}
+        ></div>
       </div>
     );
   }
 
+  const globalStyles = (
+    <style jsx global>{`
+      .no-scrollbar::-webkit-scrollbar {
+        display: none;
+      }
+      .no-scrollbar {
+        -ms-overflow-style: none;
+        scrollbar-width: none;
+      }
+      .os-input {
+        width: 100%;
+        padding: 0.8rem 1rem;
+        background: #fff;
+        border: 1.5px solid #e2e8f0;
+        border-radius: 0.75rem;
+        font-size: 1rem;
+        line-height: 1.4;
+        color: #0f172a;
+        outline: none;
+        transition:
+          border-color 0.15s ease,
+          box-shadow 0.15s ease;
+      }
+      .os-input::placeholder {
+        color: #94a3b8;
+      }
+      .os-input:hover {
+        border-color: #cbd5e1;
+      }
+      .os-input:focus {
+        border-color: var(--os-primary);
+        box-shadow: 0 0 0 4px
+          color-mix(in srgb, var(--os-primary) 15%, transparent);
+      }
+      @media (min-width: 640px) {
+        .os-input {
+          font-size: 0.9375rem;
+        }
+      }
+    `}</style>
+  );
+
   if (viewMode === "dashboard") {
     return (
-      <div className="min-h-screen bg-slate-50 py-12 px-4 font-sans">
-        <div className="max-w-3xl mx-auto space-y-8">
+      <div
+        className="min-h-screen bg-slate-50 py-6 sm:py-12 px-4 font-sans text-slate-900"
+        style={{ "--os-primary": primaryColor }}
+      >
+        <div className="max-w-3xl mx-auto space-y-6 sm:space-y-8">
           {/* Header */}
-          <div className="flex items-center justify-center mb-8">
-            <div className="flex items-center gap-2">
-              {branding.logo ? (
-                <img
-                  src={branding.logo}
-                  alt="Logo"
-                  className="h-10 w-auto object-contain"
-                />
-              ) : (
-                <div
-                  className="w-10 h-10 rounded flex items-center justify-center text-white"
-                  style={{ backgroundColor: primaryColor }}
-                >
-                  <ShoppingBag size={20} />
-                </div>
-              )}
-              <span className="text-2xl font-black tracking-tighter text-slate-900">
-                {branding.businessName === "OrderShohoj" ? (
-                  <>
-                    Order<span style={{ color: primaryColor }}>Shohoj</span>
-                  </>
-                ) : (
-                  branding.businessName
-                )}
-              </span>
-            </div>
+          <div className="flex items-center justify-center pb-2">
+            <BrandLogo size="lg" />
           </div>
 
           {/* Important Notice - Top Priority */}
-          <div className="bg-amber-50 border-l-4 border-amber-500 p-6 rounded-r-xl shadow-sm">
-            <div className="flex items-start gap-4">
-              <div className="p-2 bg-amber-100 rounded-lg text-amber-600">
-                <CheckCircle2 className="w-6 h-6" />
+          <div className="bg-amber-50 border border-amber-200 p-4 sm:p-6 rounded-2xl">
+            <div className="flex items-start gap-3 sm:gap-4">
+              <div className="p-2 bg-amber-100 rounded-xl text-amber-600 shrink-0">
+                <CheckCircle2 className="w-5 h-5 sm:w-6 sm:h-6" />
               </div>
-              <div>
-                <h3 className="text-amber-900 font-black uppercase text-xs tracking-widest mb-2">
+              <div className="min-w-0">
+                <h3 className="text-amber-900 font-bold uppercase text-xs tracking-widest mb-1.5">
                   Notice from Shop
                 </h3>
                 <div
@@ -552,28 +684,29 @@ export default function PublicOrderForm({ form, user }) {
 
           {form.settings?.flashSale?.enabled &&
             form.settings.flashSale.endDate &&
-            new Date(form.settings.flashSale.endDate).getTime() > Date.now() && (
-              <div className="rounded-xl border border-orange-200 bg-orange-50 p-4 text-center">
-                <p className="text-xs font-black uppercase tracking-widest text-orange-600">
+            new Date(form.settings.flashSale.endDate).getTime() >
+              Date.now() && (
+              <div className="rounded-2xl border border-orange-200 bg-orange-50 p-4 text-center">
+                <p className="text-xs font-bold uppercase tracking-widest text-orange-600">
                   Flash Sale
                 </p>
-                <p className="mt-1 font-bold text-orange-900">
+                <p className="mt-1 font-semibold text-orange-900">
                   Ends{" "}
                   {new Date(form.settings.flashSale.endDate).toLocaleString()}
                 </p>
               </div>
             )}
 
-          {/* Success Card (Only if Just Placed) */}
+          {/* Success Card */}
           {orderComplete && (
-            <div className="bg-white rounded-2xl p-6 shadow-sm border border-slate-200 animate-in slide-in-from-top-4 duration-500">
-              <div className="flex flex-col md:flex-row md:items-center justify-between gap-6 border-b border-slate-100 pb-6 mb-6">
+            <div className="bg-white rounded-2xl p-5 sm:p-7 shadow-sm border border-slate-200 animate-in slide-in-from-top-4 duration-500">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-5 border-b border-slate-100 pb-5 mb-5">
                 <div className="flex items-center gap-4">
-                  <div className="w-12 h-12 bg-green-50 rounded-full flex items-center justify-center border-2 border-green-100">
+                  <div className="w-12 h-12 bg-green-50 rounded-full flex items-center justify-center border-2 border-green-100 shrink-0">
                     <CheckCircle2 className="w-6 h-6 text-green-600" />
                   </div>
                   <div>
-                    <h2 className="text-xl font-black text-slate-900">
+                    <h2 className="text-lg sm:text-xl font-extrabold text-slate-900">
                       Order Successful!
                     </h2>
                     <p className="text-slate-500 text-sm">
@@ -584,19 +717,19 @@ export default function PublicOrderForm({ form, user }) {
                 {form.settings?.invoice?.enabled && (
                   <button
                     onClick={() => downloadInvoice(orderComplete)}
-                    className="px-6 py-3 bg-slate-900 text-white font-bold rounded-xl shadow-lg shadow-slate-200 hover:bg-slate-800 transition-all active:scale-95 flex items-center gap-2 text-sm"
+                    className="w-full sm:w-auto px-5 py-3 bg-slate-900 text-white font-semibold rounded-xl hover:bg-slate-800 transition-all active:scale-95 flex items-center justify-center gap-2 text-sm"
                   >
                     <Download size={16} />
                     Download Invoice
                   </button>
                 )}
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-3 gap-4 text-sm">
-                <div className="bg-slate-50 p-4 rounded-xl">
-                  <span className="block text-slate-400 font-bold text-xs uppercase mb-1">
+              <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 text-sm">
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <span className="block text-slate-400 font-semibold text-[11px] uppercase tracking-wider mb-1">
                     Total Amount
                   </span>
-                  <span className="block text-slate-900 font-black text-lg">
+                  <span className="block text-slate-900 font-extrabold text-lg">
                     ৳
                     {(
                       (orderComplete.totalAmount || 0) +
@@ -604,19 +737,19 @@ export default function PublicOrderForm({ form, user }) {
                     ).toLocaleString()}
                   </span>
                 </div>
-                <div className="bg-slate-50 p-4 rounded-xl">
-                  <span className="block text-slate-400 font-bold text-xs uppercase mb-1">
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100">
+                  <span className="block text-slate-400 font-semibold text-[11px] uppercase tracking-wider mb-1">
                     Order Status
                   </span>
-                  <span className="block text-slate-900 font-black text-lg capitalize">
+                  <span className="block text-slate-900 font-extrabold text-lg capitalize">
                     {orderComplete.status}
                   </span>
                 </div>
-                <div className="bg-slate-50 p-4 rounded-xl hidden sm:block">
-                  <span className="block text-slate-400 font-bold text-xs uppercase mb-1">
+                <div className="bg-slate-50 p-4 rounded-xl border border-slate-100 col-span-2 sm:col-span-1">
+                  <span className="block text-slate-400 font-semibold text-[11px] uppercase tracking-wider mb-1">
                     Payment Method
                   </span>
-                  <span className="block text-slate-900 font-black text-lg">
+                  <span className="block text-slate-900 font-extrabold text-lg">
                     {orderComplete.paymentMethod === "cod"
                       ? "COD"
                       : orderComplete.paymentMethod.toUpperCase()}
@@ -627,7 +760,7 @@ export default function PublicOrderForm({ form, user }) {
               {orderComplete.status === "pending" && (
                 <button
                   onClick={() => handleCancelOrder(orderComplete._id)}
-                  className="mt-6 w-full py-3 bg-red-50 text-red-600 font-bold rounded-xl border border-red-100 hover:bg-red-100 transition-all active:scale-[0.98] text-sm uppercase tracking-wider"
+                  className="mt-5 w-full py-3 bg-red-50 text-red-600 font-bold rounded-xl border border-red-100 hover:bg-red-100 transition-all active:scale-[0.98] text-sm uppercase tracking-wider"
                 >
                   Cancel Order
                 </button>
@@ -637,175 +770,131 @@ export default function PublicOrderForm({ form, user }) {
 
           {/* Recent Orders List */}
           <div>
-            <div className="flex items-center justify-between mb-4 px-2">
-              <h3 className="text-lg font-black text-slate-900">Your Orders</h3>
-              <span className="text-xs font-bold text-slate-400 bg-slate-100 px-2 py-1 rounded-md">
+            <div className="flex items-center justify-between mb-4 px-1">
+              <h3 className="text-lg font-extrabold text-slate-900">
+                Your Orders
+              </h3>
+              <span className="text-xs font-semibold text-slate-500 bg-slate-100 px-2.5 py-1 rounded-full">
                 {yourOrders.length} total
               </span>
             </div>
 
             {!isLoadingOrders && yourOrders.length > 0 ? (
-              <div className="bg-white rounded-2xl border border-slate-200 overflow-hidden shadow-sm">
-                <div className="divide-y divide-slate-100">
-                  {yourOrders.map((order) => {
-                    const info = extractInfo(order.customerData);
-                    return (
-                      <div
-                        key={order._id}
-                        className="p-5 hover:bg-slate-50 transition-colors group"
-                      >
-                        <div className="flex flex-col md:flex-row gap-5">
-                          {/* Status Indicator Bar */}
-                          <div
-                            className={`hidden md:block w-1 self-stretch rounded-full flex-shrink-0 ${
-                              order.status === "delivered"
-                                ? "bg-emerald-500"
-                                : order.status === "confirmed"
-                                  ? "bg-blue-500"
-                                  : order.status === "cancelled"
-                                    ? "bg-red-500"
-                                    : "bg-orange-500"
-                            }`}
-                          />
-
-                          <div className="flex-grow space-y-3">
-                            {/* Header: ID, Status, Date */}
-                            <div className="flex flex-wrap items-center gap-3">
-                              <span
-                                className={`md:hidden inline-block w-2 H-2 rounded-full ${
-                                  order.status === "delivered"
-                                    ? "bg-emerald-500"
-                                    : order.status === "confirmed"
-                                      ? "bg-blue-500"
-                                      : order.status === "cancelled"
-                                        ? "bg-red-500"
-                                        : "bg-orange-500"
-                                }`}
-                              />
-                              <span className="font-mono font-bold text-slate-500 text-xs bg-slate-100 px-2 py-1 rounded">
-                                #{order._id.slice(-6).toUpperCase()}
+              <div className="space-y-4">
+                {yourOrders.map((order) => {
+                  const style = getStatusStyle(order.status);
+                  return (
+                    <div
+                      key={order._id}
+                      className="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden"
+                    >
+                      <div className="flex">
+                        <div className={`w-1.5 shrink-0 ${style.bar}`} />
+                        <div className="flex-1 min-w-0 p-4 sm:p-5">
+                          {/* Header: ID, Status, Date */}
+                          <div className="flex flex-wrap items-center gap-2 sm:gap-3">
+                            <span className="font-mono font-bold text-slate-600 text-xs bg-slate-100 px-2 py-1 rounded-md">
+                              #{order._id.slice(-6).toUpperCase()}
+                            </span>
+                            <span
+                              className={`inline-flex items-center px-3 py-1 rounded-full text-[11px] font-bold uppercase tracking-wider border ${style.badge}`}
+                            >
+                              {order.status}
+                            </span>
+                            {order.isEdited && (
+                              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold uppercase tracking-wider bg-purple-100 text-purple-700">
+                                Edited
                               </span>
-                              <div
-                                className={`
-                                            inline-flex items-center justify-center px-6 py-2 rounded-xl text-sm font-black uppercase tracking-widest border-2 shadow-sm
-                                            ${
-                                              order.status === "delivered"
-                                                ? "bg-emerald-50 text-emerald-600 border-emerald-100"
-                                                : order.status === "confirmed"
-                                                  ? "bg-blue-50 text-blue-600 border-blue-100"
-                                                  : order.status === "cancelled"
-                                                    ? "bg-red-50 text-red-600 border-red-100"
-                                                    : "bg-orange-50 text-orange-600 border-orange-100"
-                                            }
-                                        `}
-                              >
-                                {order.status}
-                              </div>
-                              {order.isEdited && (
-                                <span className="px-2 py-0.5 rounded-md text-[10px] font-black uppercase tracking-wider bg-purple-100 text-purple-700">
-                                  Edited
-                                </span>
-                              )}
-                              <span className="text-xs text-slate-400 font-medium ml-auto md:ml-0">
-                                {new Date(order.createdAt).toLocaleDateString()}
-                              </span>
-                            </div>
+                            )}
+                            <span className="text-xs text-slate-400 font-medium ml-auto">
+                              {new Date(order.createdAt).toLocaleDateString()}
+                            </span>
+                          </div>
 
-                            {/* Product & Amount */}
-                            <div className="flex justify-between items-start">
-                              <h4 className="font-black text-slate-900 text-base">
-                                {order.formId?.productName ||
-                                  order.formId?.title ||
-                                  "Product"}
-                              </h4>
-                              <span className="font-black text-slate-900">
-                                ৳
-                                {(
-                                  (order.totalAmount || 0) +
-                                  (order.deliveryCharge || 0)
-                                ).toLocaleString()}
-                              </span>
-                            </div>
+                          {/* Product & Amount */}
+                          <div className="flex justify-between items-start gap-3 mt-3">
+                            <h4 className="font-bold text-slate-900 text-base leading-snug">
+                              {order.formId?.productName ||
+                                order.formId?.title ||
+                                "Product"}
+                            </h4>
+                            <span className="font-extrabold text-slate-900 whitespace-nowrap">
+                              ৳
+                              {(
+                                (order.totalAmount || 0) +
+                                (order.deliveryCharge || 0)
+                              ).toLocaleString()}
+                            </span>
+                          </div>
 
-                            {/* Customer Details Grid */}
-                            <div className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-slate-600 bg-slate-50/50 p-3 rounded-lg border border-slate-100 mt-2">
-                              <div className="flex items-center gap-3">
-                                <span
-                                  style={{ backgroundColor: primaryColor }}
-                                  className="text-white text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider"
-                                >
-                                  ID: #{order._id.slice(-6).toUpperCase()}
-                                </span>
-                                {order.isEdited && (
-                                  <span className="bg-purple-100 text-purple-700 text-[10px] font-black px-2 py-0.5 rounded uppercase tracking-wider border border-purple-200">
-                                    Edited
+                          {/* Customer Details Grid */}
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-x-4 gap-y-2 text-sm text-slate-600 bg-slate-50 p-3.5 rounded-xl border border-slate-100 mt-3">
+                            {Object.entries(order.customerData || {}).map(
+                              ([key, val]) => (
+                                <div key={key} className="min-w-0">
+                                  <span className="block font-semibold text-slate-400 uppercase text-[10px] tracking-wider">
+                                    {key}
                                   </span>
-                                )}
-                              </div>
-                              {Object.entries(order.customerData || {}).map(
-                                ([key, val]) => (
-                                  <div
-                                    key={key}
-                                    className="flex items-start gap-2"
-                                  >
-                                    <span className="font-bold text-slate-400 uppercase text-[10px] mt-0.5 shrink-0">
-                                      {key}:
-                                    </span>
-                                    <span className="leading-tight">
-                                      {val?.toString()}
-                                    </span>
-                                  </div>
-                                ),
-                              )}
-                              {order.paymentMethod && (
-                                <div className="flex items-center gap-2 sm:col-span-2 border-t border-slate-100 pt-2 mt-1">
-                                  <span className="font-bold text-slate-400 uppercase text-[10px]">
-                                    Payment:
-                                  </span>
-                                  <span className="uppercase font-bold text-xs bg-white border border-slate-200 px-1.5 rounded">
-                                    {order.paymentMethod}
+                                  <span className="block leading-snug break-words">
+                                    {val?.toString()}
                                   </span>
                                 </div>
-                              )}
-                            </div>
+                              ),
+                            )}
+                            {order.paymentMethod && (
+                              <div className="sm:col-span-2 border-t border-slate-200 pt-2 mt-1 flex items-center gap-2">
+                                <span className="font-semibold text-slate-400 uppercase text-[10px] tracking-wider">
+                                  Payment
+                                </span>
+                                <span
+                                  className="uppercase font-bold text-[11px] px-2 py-0.5 rounded-md text-white"
+                                  style={{ backgroundColor: primaryColor }}
+                                >
+                                  {order.paymentMethod}
+                                </span>
+                              </div>
+                            )}
                           </div>
 
                           {/* Actions */}
-                          <div className="flex md:flex-col items-center md:items-center justify-end gap-2 mt-2 md:mt-0 md:min-w-[140px] border-t md:border-t-0 md:border-l border-slate-100 pt-4 md:pt-0 md:pl-4">
-                            {order.status === "pending" && (
-                              <button
-                                onClick={() => handleEditOrder(order)}
-                                className="px-4 py-2 w-full bg-slate-900 text-white text-xs font-black uppercase tracking-wide rounded-lg border border-slate-900 hover:bg-slate-800 transition-all shadow-sm"
-                              >
-                                Edit Order
-                              </button>
-                            )}
-                            {order.status === "pending" && (
-                              <button
-                                onClick={() => handleCancelOrder(order._id)}
-                                className="px-4 py-2 w-full bg-red-50 text-red-600 text-xs font-black uppercase tracking-wide rounded-lg border border-red-100 hover:bg-red-100 transition-all shadow-sm"
-                              >
-                                Cancel Order
-                              </button>
-                            )}
-                            {form.settings?.invoice?.enabled && (
-                              <button
-                                onClick={() => downloadInvoice(order)}
-                                className="px-4 py-2 w-full bg-white text-slate-700 text-xs font-bold rounded-lg border border-slate-200 hover:bg-slate-50 transition-colors shadow-sm flex items-center justify-center gap-2"
-                              >
-                                <Download size={14} />
-                                Invoice
-                              </button>
-                            )}
-                          </div>
+                          {(order.status === "pending" ||
+                            form.settings?.invoice?.enabled) && (
+                            <div className="flex flex-col sm:flex-row gap-2 mt-4">
+                              {order.status === "pending" && (
+                                <button
+                                  onClick={() => handleEditOrder(order)}
+                                  className="flex-1 px-4 py-2.5 bg-slate-900 text-white text-xs font-bold uppercase tracking-wide rounded-xl hover:bg-slate-800 transition-all"
+                                >
+                                  Edit Order
+                                </button>
+                              )}
+                              {order.status === "pending" && (
+                                <button
+                                  onClick={() => handleCancelOrder(order._id)}
+                                  className="flex-1 px-4 py-2.5 bg-red-50 text-red-600 text-xs font-bold uppercase tracking-wide rounded-xl border border-red-100 hover:bg-red-100 transition-all"
+                                >
+                                  Cancel Order
+                                </button>
+                              )}
+                              {form.settings?.invoice?.enabled && (
+                                <button
+                                  onClick={() => downloadInvoice(order)}
+                                  className="flex-1 px-4 py-2.5 bg-white text-slate-700 text-xs font-bold rounded-xl border border-slate-200 hover:bg-slate-50 transition-colors flex items-center justify-center gap-2"
+                                >
+                                  <Download size={14} />
+                                  Invoice
+                                </button>
+                              )}
+                            </div>
+                          )}
                         </div>
                       </div>
-                    );
-                  })}
-                </div>
+                    </div>
+                  );
+                })}
               </div>
             ) : (
-              <div className="bg-white rounded-2xl border border-slate-200 p-12 text-center">
+              <div className="bg-white rounded-2xl border border-slate-200 p-10 sm:p-12 text-center">
                 <ShoppingBag className="w-12 h-12 text-slate-200 mx-auto mb-4" />
                 <p className="text-slate-400 text-sm font-medium">
                   No previous orders found on this device.
@@ -815,10 +904,10 @@ export default function PublicOrderForm({ form, user }) {
           </div>
 
           {/* Place New Order Action */}
-          <div className="pt-4 pb-8">
+          <div className="pt-2 pb-6">
             <button
               disabled={true}
-              className="w-full py-4 text-slate-400 bg-slate-100 font-bold text-lg rounded-2xl cursor-not-allowed flex items-center justify-center gap-2"
+              className="w-full py-4 text-slate-400 bg-slate-100 font-bold text-base sm:text-lg rounded-2xl cursor-not-allowed flex items-center justify-center gap-2"
             >
               <ShoppingBag className="w-5 h-5" />
               Pending Order Exists
@@ -831,124 +920,194 @@ export default function PublicOrderForm({ form, user }) {
             </p>
           )}
         </div>
+        {globalStyles}
       </div>
     );
   }
 
+  const video = form.videoUrl ? getVideoEmbed(form.videoUrl) : null;
+  const quantityForSummary = getOrderQuantity(form, formData) || 1;
+  const itemsTotal = calculateOrderItemsTotal(form.price, quantityForSummary);
+  const deliveryChargeForSummary = form.deliveryCharges?.[deliveryType] || 0;
+
   return (
-    <div className="min-h-screen bg-[#F8F9FA] py-8 md:py-16 px-4 font-sans text-slate-900">
-      <div className="max-w-5xl mx-auto">
+    <div
+      className="min-h-screen bg-slate-50 py-5 sm:py-10 lg:py-14 px-4 font-sans text-slate-900"
+      style={{ "--os-primary": primaryColor }}
+    >
+      <div className="max-w-6xl mx-auto">
         {/* Top Branding Section */}
-        <div className="flex items-center justify-between mb-8 px-2">
-          <div className="flex items-center gap-2">
-            {branding.logo ? (
-              <img
-                src={branding.logo}
-                alt="Logo"
-                className="h-8 w-auto object-contain"
-              />
-            ) : (
-              <div
-                className="w-8 h-8 rounded flex items-center justify-center text-white"
-                style={{ backgroundColor: primaryColor }}
-              >
-                <ShoppingBag size={18} />
-              </div>
-            )}
-            <span className="text-xl font-black tracking-tighter">
-              {branding.businessName === "OrderShohoj" ? (
-                <>
-                  Order<span style={{ color: primaryColor }}>Shohoj</span>
-                </>
-              ) : (
-                branding.businessName
-              )}
-            </span>
-          </div>
-          <div className="text-[10px] font-bold uppercase tracking-widest text-slate-400">
-            Official Checkout
+        <div className="flex items-center justify-between gap-3 mb-5 sm:mb-8 bg-white border border-slate-200 rounded-2xl px-4 py-3 shadow-sm">
+          <BrandLogo />
+          <div className="flex items-center gap-1.5 text-[10px] sm:text-xs font-semibold uppercase tracking-widest text-slate-500 shrink-0">
+            <Lock size={13} style={{ color: primaryColor }} />
+            <span className="hidden sm:inline">Secure Checkout</span>
           </div>
         </div>
 
-        <div className="grid md:grid-cols-12 gap-8 items-start">
-          {/* Left Side: Product Details - Height Auto */}
-          <div className="md:col-span-5 space-y-6">
-            <div className="bg-white p-6 border border-slate-200 shadow-sm rounded-sm h-auto">
+        <div className="grid lg:grid-cols-12 gap-5 sm:gap-6 lg:gap-8 items-start">
+          {/* Left Side: Product Details */}
+          <div className="lg:col-span-5 space-y-5 sm:space-y-6">
+            <div className="bg-white p-4 sm:p-6 border border-slate-200 shadow-sm rounded-2xl">
               {form.images?.length > 0 && (
-                <div className="mb-6 space-y-3">
-                  <div className="relative aspect-square bg-slate-50 border border-slate-100 overflow-hidden group">
+                <div className="mb-5 space-y-3">
+                  <div className="relative aspect-square bg-slate-50 border border-slate-100 rounded-xl overflow-hidden group">
                     <img
                       src={form.images[activeImage]}
                       alt="Product"
+                      loading={activeImage === 0 ? "eager" : "lazy"}
+                      fetchPriority={activeImage === 0 ? "high" : "auto"}
+                      decoding="async"
                       className="w-full h-full object-cover"
                     />
+                    {form.images.length > 1 && (
+                      <>
+                        <button
+                          type="button"
+                          aria-label="Previous image"
+                          onClick={() =>
+                            setActiveImage(
+                              (activeImage - 1 + form.images.length) %
+                                form.images.length,
+                            )
+                          }
+                          className="absolute left-3 top-1/2 -translate-y-1/2 p-2 bg-white/95 rounded-full shadow-lg transition-opacity opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+                        >
+                          <ChevronLeft size={18} />
+                        </button>
+                        <button
+                          type="button"
+                          aria-label="Next image"
+                          onClick={() =>
+                            setActiveImage(
+                              (activeImage + 1) % form.images.length,
+                            )
+                          }
+                          className="absolute right-3 top-1/2 -translate-y-1/2 p-2 bg-white/95 rounded-full shadow-lg transition-opacity opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
+                        >
+                          <ChevronRight size={18} />
+                        </button>
+                        <span className="absolute bottom-3 left-3 rounded-full bg-black/60 px-2.5 py-1 text-[11px] font-semibold text-white">
+                          {activeImage + 1} / {form.images.length}
+                        </span>
+                      </>
+                    )}
                     <button
+                      type="button"
+                      aria-label="Zoom image"
                       onClick={() => setZoomImage(form.images[activeImage])}
-                      className="absolute top-2 right-2 p-1.5 bg-white shadow-md rounded opacity-0 group-hover:opacity-100 transition-opacity"
+                      className="absolute top-3 right-3 p-2 bg-white/95 shadow-md rounded-full transition-opacity opacity-100 lg:opacity-0 lg:group-hover:opacity-100"
                     >
-                      <Maximize2 size={16} className="text-slate-600" />
+                      <Maximize2 size={16} className="text-slate-700" />
                     </button>
                   </div>
-                  <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
-                    {form.images.map((img, i) => (
-                      <button
-                        key={i}
-                        onClick={() => setActiveImage(i)}
-                        className="w-14 h-14 border-2 flex-shrink-0 transition-all"
-                        style={{
-                          borderColor:
-                            activeImage === i ? primaryColor : "transparent",
-                        }}
-                      >
-                        <img
-                          src={img}
-                          className="w-full h-full object-cover"
-                          alt=""
-                        />
-                      </button>
-                    ))}
-                  </div>
+                  {form.images.length > 1 && (
+                    <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1">
+                      {form.images.map((img, i) => (
+                        <button
+                          type="button"
+                          key={i}
+                          onClick={() => setActiveImage(i)}
+                          className="w-14 h-14 sm:w-16 sm:h-16 border-2 rounded-lg overflow-hidden flex-shrink-0 transition-all"
+                          style={{
+                            borderColor:
+                              activeImage === i ? primaryColor : "transparent",
+                            opacity: activeImage === i ? 1 : 0.65,
+                          }}
+                        >
+                          <img
+                            src={img}
+                            className="w-full h-full object-cover"
+                            alt=""
+                          />
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
               )}
 
               <h3
-                className="text-xs font-bold uppercase tracking-widest mb-2"
+                className="text-[11px] font-bold uppercase tracking-widest mb-2"
                 style={{ color: primaryColor }}
               >
                 Item Details
               </h3>
-              <h1 className="text-xl font-bold text-slate-900 mb-1 leading-tight">
+              <h1 className="text-xl sm:text-2xl font-bold text-slate-900 mb-2 leading-tight">
                 {form.productName || form.title}
               </h1>
-              <div className="text-2xl font-black text-slate-900 mb-4">
+              <div className="text-2xl sm:text-3xl font-extrabold text-slate-900 mb-4">
                 ৳{form.price?.toLocaleString()}
               </div>
-              <div className="text-sm text-slate-500 leading-relaxed border-t border-slate-50 pt-4">
+              <div className="text-sm text-slate-600 leading-relaxed border-t border-slate-100 pt-4 whitespace-pre-line">
                 {form.productDescription ||
                   "High quality product available for immediate shipping."}
               </div>
+              {form.publicVariants?.length > 0 && (
+                <div className="mt-5 space-y-4 border-t border-slate-100 pt-4">
+                  {["size", "color"].map((type) => {
+                    const values = form.publicVariants.filter(
+                      (variant) => variant.type === type,
+                    );
+                    return values.length ? (
+                      <div key={type}>
+                        <p className="mb-2 text-[11px] font-bold uppercase tracking-widest text-slate-400">
+                          {type}
+                        </p>
+                        <div className="flex flex-wrap gap-2">
+                          {values.map((variant) => (
+                            <span
+                              key={`${type}-${variant.value}`}
+                              className="rounded-lg border border-slate-200 bg-slate-50 px-3.5 py-1.5 text-sm font-semibold text-slate-700"
+                            >
+                              {variant.value}
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    ) : null;
+                  })}
+                </div>
+              )}
             </div>
 
-            {/* Total Summary Card (Mobile Friendly) */}
-            <div
-              className="p-6 rounded-sm text-white shadow-lg shadow-blue-100/20"
-              style={{ backgroundColor: primaryColor }}
-            >
-              <div className="flex justify-between items-center">
-                <span className="text-sm font-medium opacity-80">
-                  Total Amount Payable
-                </span>
-                <span className="text-2xl font-black">
-                  ৳{calculateTotal().toLocaleString()}
-                </span>
+            {/* Product Video - its own card right under the product details */}
+            {video && (
+              <div className="bg-white p-4 sm:p-6 border border-slate-200 shadow-sm rounded-2xl">
+                <h3
+                  className="text-[11px] font-bold uppercase tracking-widest mb-3"
+                  style={{ color: primaryColor }}
+                >
+                  Product Video
+                </h3>
+                <div className="relative w-full overflow-hidden rounded-xl bg-black aspect-video">
+                  {video.type === "video" ? (
+                    <video
+                      src={video.src}
+                      controls
+                      playsInline
+                      preload="metadata"
+                      className="absolute inset-0 h-full w-full object-contain"
+                    />
+                  ) : (
+                    <iframe
+                      src={video.src}
+                      title="Product video"
+                      loading="lazy"
+                      allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                      allowFullScreen
+                      className="absolute inset-0 h-full w-full border-0"
+                    />
+                  )}
+                </div>
               </div>
-            </div>
+            )}
           </div>
 
-          {/* Right Side: Form (Like the Image) */}
-          <div className="md:col-span-7 bg-white p-8 md:p-10 border border-slate-200 shadow-sm rounded-sm">
-            <header className="mb-8 border-b border-slate-100 pb-6">
-              <h2 className="text-2xl font-bold text-slate-900">
+          {/* Right Side: Form */}
+          <div className="lg:col-span-7 bg-white p-5 sm:p-8 lg:p-10 border border-slate-200 shadow-sm rounded-2xl">
+            <header className="mb-6 sm:mb-8 border-b border-slate-100 pb-5 sm:pb-6">
+              <h2 className="text-xl sm:text-2xl font-bold text-slate-900">
                 {isEditing
                   ? `Edit Order #${editingOrderId?.slice(-6).toUpperCase()}`
                   : form.title || "Order & Shipping Form"}
@@ -959,226 +1118,220 @@ export default function PublicOrderForm({ form, user }) {
               </p>
             </header>
 
-            <form onSubmit={handleSubmit} className="space-y-5">
-              <div className="grid grid-cols-1 gap-5 sm:grid-cols-2">
-                {form.fields
-                  .sort((a, b) => a.order - b.order)
-                  .map((field) => (
-                    <div
-                      key={field.id || field._id}
-                      className={
-                        field.type === "textarea" ||
-                        field.label.toLowerCase().includes("address")
-                          ? "sm:col-span-2"
-                          : ""
-                      }
-                    >
-                      <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-1.5">
-                        {field.label}{" "}
-                        {field.required && (
-                          <span className="text-red-500">*</span>
-                        )}
-                      </label>
+            <form onSubmit={handleSubmit} className="space-y-8">
+              {/* Step 1: Details */}
+              <section>
+                <SectionTitle step={1}>Your Details</SectionTitle>
+                <div className="grid grid-cols-1 gap-4 sm:gap-5 sm:grid-cols-2">
+                  {[...form.fields]
+                    .sort((a, b) => a.order - b.order)
+                    .map((field) => (
+                      <div
+                        key={field.id || field._id}
+                        className={
+                          field.type === "textarea" ||
+                          field.type === "checkbox" ||
+                          field.label.toLowerCase().includes("address")
+                            ? "sm:col-span-2"
+                            : ""
+                        }
+                      >
+                        <label className="block text-xs font-semibold text-slate-700 uppercase tracking-wide mb-1.5">
+                          {field.label}{" "}
+                          {field.required && (
+                            <span className="text-red-500">*</span>
+                          )}
+                        </label>
 
-                      {field.type === "textarea" ? (
-                        <textarea
-                          required={field.required}
-                          value={formData[field.label] || ""}
-                          onChange={(e) =>
-                            handleInputChange(field.label, e.target.value)
-                          }
-                          placeholder={
-                            field.placeholder || "Enter your full address"
-                          }
-                          rows={2}
-                          className="w-full px-3 py-2.5 bg-white border border-slate-300 focus:ring-1 outline-none transition-all text-sm rounded-none"
-                          style={{
-                            "--tw-ring-color": primaryColor,
-                            borderColor: formData[field.label]
-                              ? primaryColor
-                              : "#cbd5e1",
-                          }}
-                        />
-                      ) : isQuantityField(field) ? (
-                        <input
-                          type="number"
-                          min="1"
-                          step="1"
-                          required
-                          inputMode="numeric"
-                          value={formData[field.label]}
-                          onChange={(e) =>
-                            handleInputChange(field.label, e.target.value)
-                          }
-                          placeholder={field.placeholder || "Enter quantity"}
-                          className="w-full px-3 py-2.5 bg-white border border-slate-300 focus:ring-1 outline-none transition-all text-sm rounded-none"
-                          style={{
-                            "--tw-ring-color": primaryColor,
-                            borderColor: formData[field.label]
-                              ? primaryColor
-                              : "#cbd5e1",
-                          }}
-                        />
-                      ) : field.type === "dropdown" ? (
-                        <select
-                          required={field.required}
-                          value={formData[field.label] || ""}
-                          onChange={(e) =>
-                            handleInputChange(field.label, e.target.value)
-                          }
-                          className="w-full px-3 py-2.5 bg-white border border-slate-300 focus:ring-1 outline-none transition-all text-sm rounded-none appearance-none"
-                          style={{
-                            "--tw-ring-color": primaryColor,
-                            borderColor: formData[field.label]
-                              ? primaryColor
-                              : "#cbd5e1",
-                          }}
-                        >
-                          <option value="">Select {field.label}</option>
-                          {field.options?.map((opt) => (
-                            <option key={opt} value={opt}>
-                              {opt}
-                            </option>
-                          ))}
-                        </select>
-                      ) : field.type === "checkbox" ? (
-                        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                          {field.options?.map((opt, i) => {
-                            const isChecked = (
-                              formData[field.label] || []
-                            ).includes(opt);
-                            return (
-                              <label
-                                key={i}
-                                className={`flex items-center gap-3 p-4 border cursor-pointer transition-all active:scale-[0.98] ${
-                                  isChecked
-                                    ? "bg-slate-50 border-blue-500 ring-4 ring-blue-500/5"
-                                    : "bg-white border-slate-200 hover:border-slate-300"
-                                }`}
-                                style={{
-                                  borderColor: isChecked
-                                    ? primaryColor
-                                    : "#e2e8f0",
-                                  backgroundColor: isChecked
-                                    ? `${primaryColor}05`
-                                    : "white",
-                                }}
-                              >
-                                <div
-                                  className={`w-5 h-5 border-2 flex items-center justify-center transition-all ${isChecked ? "bg-blue-600 border-blue-600" : "bg-white border-slate-300"}`}
+                        {field.type === "textarea" ? (
+                          <textarea
+                            required={field.required}
+                            value={formData[field.label] || ""}
+                            onChange={(e) =>
+                              handleInputChange(field.label, e.target.value)
+                            }
+                            placeholder={
+                              field.placeholder || "Enter your full address"
+                            }
+                            rows={3}
+                            className="os-input resize-none"
+                          />
+                        ) : isQuantityField(field) ? (
+                          <input
+                            type="number"
+                            min="1"
+                            step="1"
+                            required
+                            inputMode="numeric"
+                            value={formData[field.label] ?? ""}
+                            onChange={(e) =>
+                              handleInputChange(field.label, e.target.value)
+                            }
+                            placeholder={field.placeholder || "Enter quantity"}
+                            className="os-input"
+                          />
+                        ) : field.type === "dropdown" ? (
+                          <div className="relative">
+                            <select
+                              required={field.required}
+                              value={formData[field.label] || ""}
+                              onChange={(e) =>
+                                handleInputChange(field.label, e.target.value)
+                              }
+                              className="os-input appearance-none pr-10"
+                            >
+                              <option value="">Select {field.label}</option>
+                              {field.options?.map((opt) => (
+                                <option key={opt} value={opt}>
+                                  {opt}
+                                </option>
+                              ))}
+                            </select>
+                            <ChevronDown
+                              size={18}
+                              className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-slate-400"
+                            />
+                          </div>
+                        ) : field.type === "checkbox" ? (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            {field.options?.map((opt, i) => {
+                              const isChecked = (
+                                formData[field.label] || []
+                              ).includes(opt);
+                              return (
+                                <label
+                                  key={i}
+                                  className="flex items-center gap-3 p-3.5 border-[1.5px] rounded-xl cursor-pointer transition-all active:scale-[0.98]"
                                   style={{
-                                    backgroundColor: isChecked
-                                      ? primaryColor
-                                      : "white",
                                     borderColor: isChecked
                                       ? primaryColor
-                                      : "#cbd5e1",
+                                      : "#e2e8f0",
+                                    backgroundColor: isChecked
+                                      ? `${primaryColor}0D`
+                                      : "white",
                                   }}
                                 >
-                                  {isChecked && (
-                                    <CheckCircle2
-                                      size={12}
-                                      className="text-white"
-                                    />
-                                  )}
-                                </div>
-                                <input
-                                  type="checkbox"
-                                  className="hidden"
-                                  checked={isChecked}
-                                  onChange={(e) =>
-                                    handleCheckboxChange(
-                                      field.label,
-                                      opt,
-                                      e.target.checked,
-                                    )
-                                  }
-                                />
-                                <span
-                                  className={`text-sm font-bold ${isChecked ? "text-slate-900" : "text-slate-600"}`}
-                                >
-                                  {opt}
-                                </span>
-                              </label>
-                            );
-                          })}
-                        </div>
-                      ) : (
-                        <input
-                          type={field.type === "number" ? "number" : "text"}
-                          required={field.required}
-                          value={formData[field.label] || ""}
-                          onChange={(e) =>
-                            handleInputChange(field.label, e.target.value)
-                          }
-                          placeholder={
-                            field.placeholder || `Enter ${field.label}`
-                          }
-                          className="w-full px-3 py-2.5 bg-white border border-slate-300 focus:ring-1 outline-none transition-all text-sm rounded-none"
-                          style={{
-                            "--tw-ring-color": primaryColor,
-                            borderColor: formData[field.label]
-                              ? primaryColor
-                              : "#cbd5e1",
-                          }}
-                        />
-                      )}
-                    </div>
-                  ))}
-              </div>
-
-              {/* Delivery Zone */}
-              <div className="pt-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-3">
-                  Delivery Zone
-                </label>
-                <div className="grid grid-cols-2 gap-3">
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType("insideCity")}
-                    className={`py-3 px-4 border text-sm font-bold transition-all ${deliveryType === "insideCity" ? "text-white" : "bg-white border-slate-200 text-slate-600 hover:border-slate-400"}`}
-                    style={{
-                      backgroundColor:
-                        deliveryType === "insideCity" ? primaryColor : "white",
-                      borderColor:
-                        deliveryType === "insideCity"
-                          ? primaryColor
-                          : "#e2e8f0",
-                    }}
-                  >
-                    Inside City (৳{form.deliveryCharges?.insideCity || 0})
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setDeliveryType("outsideCity")}
-                    className={`py-3 px-4 border text-sm font-bold transition-all ${deliveryType === "outsideCity" ? "text-white" : "bg-white border-slate-200 text-slate-600 hover:border-slate-400"}`}
-                    style={{
-                      backgroundColor:
-                        deliveryType === "outsideCity" ? primaryColor : "white",
-                      borderColor:
-                        deliveryType === "outsideCity"
-                          ? primaryColor
-                          : "#e2e8f0",
-                    }}
-                  >
-                    Outside City (৳{form.deliveryCharges?.outsideCity || 0})
-                  </button>
+                                  <div
+                                    className="w-5 h-5 shrink-0 rounded-md border-2 flex items-center justify-center transition-all"
+                                    style={{
+                                      backgroundColor: isChecked
+                                        ? primaryColor
+                                        : "white",
+                                      borderColor: isChecked
+                                        ? primaryColor
+                                        : "#cbd5e1",
+                                    }}
+                                  >
+                                    {isChecked && (
+                                      <CheckCircle2
+                                        size={12}
+                                        className="text-white"
+                                      />
+                                    )}
+                                  </div>
+                                  <input
+                                    type="checkbox"
+                                    className="hidden"
+                                    checked={isChecked}
+                                    onChange={(e) =>
+                                      handleCheckboxChange(
+                                        field.label,
+                                        opt,
+                                        e.target.checked,
+                                      )
+                                    }
+                                  />
+                                  <span
+                                    className={`text-sm font-semibold ${isChecked ? "text-slate-900" : "text-slate-600"}`}
+                                  >
+                                    {opt}
+                                  </span>
+                                </label>
+                              );
+                            })}
+                          </div>
+                        ) : (
+                          <input
+                            type={field.type === "number" ? "number" : "text"}
+                            required={field.required}
+                            value={formData[field.label] || ""}
+                            onChange={(e) =>
+                              handleInputChange(field.label, e.target.value)
+                            }
+                            placeholder={
+                              field.placeholder || `Enter ${field.label}`
+                            }
+                            className="os-input"
+                          />
+                        )}
+                      </div>
+                    ))}
                 </div>
-              </div>
+              </section>
 
-              {/* Payment Selection */}
-              <div className="pt-2">
-                <label className="block text-xs font-bold text-slate-700 uppercase tracking-wide mb-3">
-                  Payment Method
-                </label>
+              {/* Step 2: Delivery Zone */}
+              <section>
+                <SectionTitle step={2}>Delivery Zone</SectionTitle>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                  {[
+                    { key: "insideCity", label: "Inside City" },
+                    { key: "outsideCity", label: "Outside City" },
+                  ].map((zone) => {
+                    const selected = deliveryType === zone.key;
+                    return (
+                      <button
+                        key={zone.key}
+                        type="button"
+                        onClick={() => setDeliveryType(zone.key)}
+                        className="flex items-center justify-between gap-3 rounded-xl border-[1.5px] px-4 py-3.5 text-left transition-all active:scale-[0.98]"
+                        style={{
+                          borderColor: selected ? primaryColor : "#e2e8f0",
+                          backgroundColor: selected
+                            ? `${primaryColor}0D`
+                            : "white",
+                        }}
+                      >
+                        <span className="flex items-center gap-3">
+                          <span
+                            className="flex h-5 w-5 shrink-0 items-center justify-center rounded-full border-2"
+                            style={{
+                              borderColor: selected ? primaryColor : "#cbd5e1",
+                            }}
+                          >
+                            {selected && (
+                              <span
+                                className="h-2.5 w-2.5 rounded-full"
+                                style={{ backgroundColor: primaryColor }}
+                              />
+                            )}
+                          </span>
+                          <span className="text-sm font-semibold text-slate-800">
+                            {zone.label}
+                          </span>
+                        </span>
+                        <span
+                          className="text-sm font-bold"
+                          style={{ color: selected ? primaryColor : "#64748b" }}
+                        >
+                          ৳{form.deliveryCharges?.[zone.key] || 0}
+                        </span>
+                      </button>
+                    );
+                  })}
+                </div>
+              </section>
+
+              {/* Step 3: Payment */}
+              <section>
+                <SectionTitle step={3}>Payment Method</SectionTitle>
                 <div className="space-y-3">
                   <label
-                    className="flex items-center gap-3 p-4 border cursor-pointer transition-all"
+                    className="flex items-center gap-3 p-4 border-[1.5px] rounded-xl cursor-pointer transition-all"
                     style={{
                       borderColor:
                         paymentMethod === "cod" ? primaryColor : "#e2e8f0",
                       backgroundColor:
-                        paymentMethod === "cod" ? `${primaryColor}05` : "white",
+                        paymentMethod === "cod" ? `${primaryColor}0D` : "white",
                     }}
                   >
                     <input
@@ -1188,23 +1341,51 @@ export default function PublicOrderForm({ form, user }) {
                       className="w-4 h-4"
                       style={{ accentColor: primaryColor }}
                     />
-                    <span className="text-sm font-bold">Cash on Delivery</span>
+                    <span className="text-sm font-semibold text-slate-800">
+                      Cash on Delivery
+                    </span>
                   </label>
 
                   {form.settings?.paymentMethods?.cod?.description?.trim() && (
-                    <p className="rounded-lg border border-slate-200 bg-slate-50 p-3 text-sm text-slate-600">
+                    <p className="rounded-xl border border-slate-200 bg-slate-50 p-3.5 text-sm text-slate-600 leading-relaxed">
                       {form.settings.paymentMethods.cod.description}
                     </p>
                   )}
                 </div>
-              </div>
+              </section>
 
-              {/* Submit Button */}
-              <div className="pt-6">
+              {/* Order Summary + Submit */}
+              <div className="space-y-5 pt-2">
+                <div className="rounded-xl border border-slate-200 bg-slate-50 p-4 sm:p-5 space-y-2.5 text-sm">
+                  <div className="flex justify-between text-slate-600">
+                    <span>Product Price</span>
+                    <span className="font-semibold text-slate-800">
+                      ৳{itemsTotal.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex justify-between text-slate-600">
+                    <span>Delivery Charge</span>
+                    <span className="font-semibold text-slate-800">
+                      ৳{deliveryChargeForSummary.toLocaleString()}
+                    </span>
+                  </div>
+                  <div className="flex items-center justify-between border-t border-slate-200 pt-3">
+                    <span className="font-bold text-slate-900">
+                      Total Amount Payable
+                    </span>
+                    <span
+                      className="text-xl sm:text-2xl font-extrabold"
+                      style={{ color: primaryColor }}
+                    >
+                      ৳{calculateTotal().toLocaleString()}
+                    </span>
+                  </div>
+                </div>
+
                 <button
                   type="submit"
                   disabled={isSubmitting || !isFormValid()}
-                  className="w-full py-4 text-white font-black text-lg shadow-lg transition-all active:scale-[0.98] disabled:opacity-30 disabled:grayscale flex items-center justify-center gap-2"
+                  className="w-full py-4 text-white font-bold text-base sm:text-lg rounded-xl shadow-lg transition-all active:scale-[0.98] disabled:opacity-40 disabled:cursor-not-allowed disabled:shadow-none flex items-center justify-center gap-2"
                   style={{ backgroundColor: primaryColor }}
                 >
                   {isSubmitting ? (
@@ -1216,7 +1397,7 @@ export default function PublicOrderForm({ form, user }) {
                   )}
                 </button>
                 {showShohojBranding && (
-                  <p className="text-center text-[10px] text-slate-400 mt-4 font-bold uppercase tracking-widest">
+                  <p className="text-center text-[10px] text-slate-400 font-bold uppercase tracking-widest">
                     Secure Checkout Powered by OrderShohoj
                   </p>
                 )}
@@ -1236,11 +1417,19 @@ export default function PublicOrderForm({ form, user }) {
             onClick={() => setZoomImage(null)}
             className="fixed inset-0 z-[100] bg-black/80 flex items-center justify-center p-4 cursor-zoom-out"
           >
+            <button
+              type="button"
+              aria-label="Close"
+              onClick={() => setZoomImage(null)}
+              className="absolute top-4 right-4 p-2 rounded-full bg-white/90 text-slate-800 shadow-lg"
+            >
+              <X size={20} />
+            </button>
             <motion.img
               initial={{ scale: 0.9 }}
               animate={{ scale: 1 }}
               src={zoomImage}
-              className="max-h-full max-w-full shadow-2xl"
+              className="max-h-full max-w-full rounded-lg shadow-2xl"
             />
           </motion.div>
         )}
@@ -1253,7 +1442,7 @@ export default function PublicOrderForm({ form, user }) {
             href={`https://wa.me/${form.settings.whatsapp.number.replace(/\D/g, "")}`}
             target="_blank"
             rel="noopener noreferrer"
-            className="fixed bottom-6 right-6 z-[90] w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 group"
+            className="fixed bottom-5 right-5 sm:bottom-6 sm:right-6 z-[90] w-14 h-14 bg-[#25D366] text-white rounded-full flex items-center justify-center shadow-2xl transition-all hover:scale-110 active:scale-95 group"
             title="Chat with us on WhatsApp"
           >
             <svg viewBox="0 0 24 24" className="w-8 h-8 fill-current">
@@ -1265,24 +1454,7 @@ export default function PublicOrderForm({ form, user }) {
           </a>
         )}
 
-      <style jsx global>{`
-        .no-scrollbar::-webkit-scrollbar {
-          display: none;
-        }
-        .no-scrollbar {
-          -ms-overflow-style: none;
-          scrollbar-width: none;
-        }
-        input,
-        select,
-        textarea {
-          border-radius: 0px !important;
-        }
-
-        .focus\:ring-1:focus {
-          box-shadow: 0 0 0 1px var(--tw-ring-color);
-        }
-      `}</style>
+      {globalStyles}
     </div>
   );
 }

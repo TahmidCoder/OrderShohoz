@@ -24,17 +24,27 @@ export async function POST(req) {
 
     await dbConnect();
     const product = await Product.create({
-      ...body,
       userId: session.user.id,
       name: body.name.trim(),
+      description: body.description || "",
       price: Number(body.price) || 0,
+      images: Array.isArray(body.images) ? body.images : [],
       stock: Number(body.stock) || 0,
       lowStockAlert: Number(body.lowStockAlert) || 0,
-      variants: (body.variants || []).filter(
-        (variant) =>
-          ["size", "color", "sku"].includes(variant.type) &&
-          String(variant.value || "").trim(),
-      ),
+      videoUrl: String(body.videoUrl || "").trim(),
+      variants: (Array.isArray(body.variants) ? body.variants : [])
+        .filter(
+          (variant) =>
+            ["size", "color", "sku"].includes(variant.type) &&
+            String(variant.value || "").trim(),
+        )
+        .map((variant) => ({
+          type: variant.type,
+          value: String(variant.value).trim(),
+          stock: Number(variant.stock) || 0,
+          lowStockAlert: Number(variant.lowStockAlert) || 0,
+          isPrivate: Boolean(variant.isPrivate),
+        })),
     });
     return NextResponse.json({ product }, { status: 201 });
   } catch (error) {

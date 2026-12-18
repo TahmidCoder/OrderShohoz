@@ -16,18 +16,6 @@ const FormSchema = new mongoose.Schema({
     ref: 'Product',
     default: null
   },
-  productName: {
-    type: String,
-    trim: true
-  },
-  productDescription: {
-    type: String,
-    trim: true
-  },
-  price: {
-    type: Number,
-    default: 0
-  },
   slug: {
     type: String,
     unique: true,
@@ -71,9 +59,6 @@ const FormSchema = new mongoose.Schema({
       default: 0
     }
   },
-  images: [{
-    type: String
-  }],
   settings: {
     paymentMethods: {
       cod: {

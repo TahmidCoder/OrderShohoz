@@ -25,20 +25,15 @@ export default function DashboardHeader({ setIsMobileOpen }) {
       setUserData(localData);
     }
 
-    // Listen for storage changes in the same tab
     const handleStorageChange = () => {
       setUserData(getUserData());
     };
     window.addEventListener("storage", handleStorageChange);
-
-    // We can also poll or use a custom event if we want more real-time
-    const interval = setInterval(() => {
-      setUserData(getUserData());
-    }, 2000);
+    window.addEventListener("order-sohoj:user-updated", handleStorageChange);
 
     return () => {
       window.removeEventListener("storage", handleStorageChange);
-      clearInterval(interval);
+      window.removeEventListener("order-sohoj:user-updated", handleStorageChange);
     };
   }, []);
 
@@ -70,7 +65,9 @@ export default function DashboardHeader({ setIsMobileOpen }) {
 
   useEffect(() => {
     fetchNotifications();
-    const interval = setInterval(fetchNotifications, 60000); // Polling every 1 min
+    const interval = setInterval(() => {
+      if (document.visibilityState === "visible") fetchNotifications();
+    }, 120000);
     return () => clearInterval(interval);
   }, []);
 

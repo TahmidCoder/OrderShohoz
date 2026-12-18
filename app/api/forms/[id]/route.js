@@ -57,10 +57,6 @@ export async function PUT(req, { params }) {
       if (!product) {
         return NextResponse.json({ error: 'Selected product not found' }, { status: 404 });
       }
-      body.productName = product.name;
-      body.productDescription = product.description;
-      body.price = product.price;
-      body.images = product.images || [];
     }
 
     // Set initialStock if not already set and stockLimit is provided

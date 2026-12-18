@@ -1,22 +1,12 @@
 "use client";
 
-import { useEffect, useState } from "react";
 import Link from "next/link";
 import { Clock3 } from "lucide-react";
 
-export default function SubscriptionAlert() {
-  const [status, setStatus] = useState(null);
-
-  useEffect(() => {
-    fetch("/api/user/plan-status")
-      .then(response => response.ok ? response.json() : null)
-      .then(setStatus)
-      .catch(() => null);
-  }, []);
-
+export default function SubscriptionAlert({ status = null }) {
   if (!status?.trialActive || !status.trialExpiresAt) return null;
-  const remainingMs = new Date(status.trialExpiresAt).getTime() - Date.now();
-  const remainingDays = Math.ceil(remainingMs / 86400000);
+  const remainingDays = status.remainingDays;
+  if (remainingDays === null || remainingDays === undefined) return null;
   if (remainingDays > 3) return null;
 
   return (
