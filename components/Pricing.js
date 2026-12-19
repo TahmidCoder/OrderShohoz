@@ -2,21 +2,22 @@
 
 import { motion } from "framer-motion";
 import { Check, Crown, Sparkles } from "lucide-react";
+import Link from "next/link";
 
 export default function Pricing() {
   const plans = [
     {
-      name: "ফ্রি",
+      name: "৩ দিন ফ্রি ট্রায়াল",
       price: "৳০",
-      period: "/মাস",
-      desc: "নতুন ব্যবসা ও ছোট তালিকা পরিচালনার জন্য",
+      period: "/৩ দিন",
+      desc: "সব ফিচার ব্যবহার করে দেখুন",
       features: [
-        "মাসে ৫০টি অর্ডার",
-        "২টি প্রোডাক্ট ফর্ম",
-        "বেসিক ড্যাশবোর্ড",
-        "অর্ডার স্ট্যাটাস ট্র্যাকিং",
+        "সকল প্রো ফিচার",
+        "আনলিমিটেড অর্ডার",
+        "আনলিমিটেড ফর্ম",
+        "কাস্টম ব্র্যান্ডিং",
       ],
-      cta: "বিনামূল্যে শুরু করুন",
+      cta: "৩ দিনের ট্রায়াল শুরু করুন",
       href: "/signup",
       featured: false,
     },
@@ -85,10 +86,10 @@ export default function Pricing() {
               {/* Header */}
               <div className="mb-8">
                 <div className="flex items-center gap-2 mb-2">
-                  <h3 className="text-3xl font-bold text-slate-900">ফ্রি</h3>
+                  <h3 className="text-3xl font-bold text-slate-900">৩ দিন ফ্রি ট্রায়াল</h3>
                 </div>
                 <p className="text-slate-500 font-medium">
-                  শুরু করার জন্য পারফেক্ট
+                  সব ফিচার ব্যবহার করে দেখুন
                 </p>
               </div>
 
@@ -98,18 +99,18 @@ export default function Pricing() {
                   <span className="text-6xl font-extrabold text-slate-900 tracking-tight">
                     ৳০
                   </span>
-                  <span className="text-slate-500 font-semibold">/মাস</span>
+                  <span className="text-slate-500 font-semibold">/৩ দিন</span>
                 </div>
               </div>
 
               {/* Features */}
               <ul className="space-y-4 mb-10">
                 {[
-                  "মাসে ৫০টি অর্ডার",
-                  "২টি প্রোডাক্ট ফর্ম",
-                  "বেসিক ড্যাশবোর্ড",
-                  "PDF ইনভয়েস (ব্র্যান্ডেড)",
-                  "ইমেইল সাপোর্ট",
+                  "সকল প্রো ফিচার",
+                  "আনলিমিটেড অর্ডার",
+                  "আনলিমিটেড প্রোডাক্ট ফর্ম",
+                  "কাস্টম ব্র্যান্ডিং",
+                  "৩ দিন পূর্ণ অ্যাক্সেস",
                 ].map((feature, i) => (
                   <li
                     key={i}
@@ -124,12 +125,12 @@ export default function Pricing() {
               </ul>
 
               {/* CTA */}
-              <a
+              <Link
                 href="/signup"
                 className="block w-full text-center py-4 px-6 bg-white border-2 border-slate-200 text-slate-700 font-bold rounded-xl hover:bg-slate-50 hover:border-slate-300 hover:text-slate-900 transition-all shadow-sm hover:shadow-lg active:scale-95"
               >
-                বিনামূল্যে শুরু করুন
-              </a>
+                ৩ দিনের ট্রায়াল শুরু করুন
+              </Link>
             </div>
           </motion.div>
 
@@ -224,12 +225,12 @@ export default function Pricing() {
               </ul>
 
               {/* CTA */}
-              <a
+              <Link
                 href="/signup"
                 className="block w-full text-center py-4 px-6 bg-emerald-700 text-white font-bold rounded-md hover:bg-emerald-800 transition-colors"
               >
                 প্রো প্ল্যানে আপগ্রেড করুন
-              </a>
+              </Link>
             </div>
           </motion.div>
         </div>

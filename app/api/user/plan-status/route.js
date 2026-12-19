@@ -38,6 +38,7 @@ export async function GET(req) {
       trialStartedAt: user.trialStartedAt,
       trialExpiresAt: user.trialExpiresAt,
       trialActive,
+      paidActive: Boolean(paidActive),
       accessActive: Boolean(trialActive || paidActive),
       bkashNumber: user.bkashNumber,
       isFirstUpgrade

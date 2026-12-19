@@ -16,7 +16,16 @@ export async function PUT(req) {
     await dbConnect();
     const user = await User.findById(session.user.id);
     
-    if (user?.plan !== 'pro') {
+    const trialActive = Boolean(
+      user?.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > Date.now()
+    );
+    const paidActive = Boolean(
+      user?.plan === 'pro' &&
+      user?.planExpiresAt &&
+      new Date(user.planExpiresAt).getTime() > Date.now()
+    );
+
+    if (!trialActive && !paidActive) {
       return NextResponse.json({ error: 'Branding is a Pro feature' }, { status: 403 });
     }
 

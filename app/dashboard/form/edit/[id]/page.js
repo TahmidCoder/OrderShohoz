@@ -204,7 +204,14 @@ export default function EditFormPage() {
       fetchForm();
     }
     const data = getUserData();
-    setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+    fetch('/api/user/plan-status')
+      .then((response) => response.ok ? response.json() : null)
+      .then((status) => {
+        setIsPro(Boolean(status?.trialActive || status?.paidActive || data?.plan === 'pro' || session?.user?.plan === 'pro'));
+      })
+      .catch(() => {
+        setIsPro(data?.plan === 'pro' || session?.user?.plan === 'pro');
+      });
     fetch('/api/products')
       .then((res) => res.json())
       .then((data) => setProducts(data.products || []));
@@ -485,7 +492,7 @@ export default function EditFormPage() {
              </h3>
              <div className="space-y-4">
                <div>
-                 <label className="text-xs font-semibold text-slate-500 uppercase">Inside City</label>
+                 <label className="text-xs font-semibold text-slate-500 uppercase">Inside Dhaka</label>
                  <div className="relative mt-1">
                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">৳</span>
                    <input 
@@ -497,7 +504,7 @@ export default function EditFormPage() {
                  </div>
                </div>
                <div>
-                 <label className="text-xs font-semibold text-slate-500 uppercase">Outside City</label>
+                 <label className="text-xs font-semibold text-slate-500 uppercase">Outside Dhaka</label>
                  <div className="relative mt-1">
                    <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">৳</span>
                    <input 

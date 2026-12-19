@@ -23,13 +23,13 @@ export async function GET(req) {
 
     // Get user to check plan
     const user = await User.findById(userIdStr);
-    const userPlan = user?.plan || 'free';
     const now = Date.now();
     const trialActive = Boolean(user?.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
     const paidActive = user?.plan === 'pro' && user?.planExpiresAt && new Date(user.planExpiresAt).getTime() > now;
     if (!trialActive && !paidActive) {
       return NextResponse.json({ error: 'Subscription required' }, { status: 403 });
     }
+    const userPlan = trialActive || paidActive ? 'pro' : 'free';
 
     // Filter by userId - cast to ObjectId for aggregation
     const userId = new mongoose.Types.ObjectId(userIdStr);

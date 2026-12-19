@@ -39,7 +39,14 @@ export default function StandaloneSettingsPage() {
 
   useEffect(() => {
     const localData = require("@/lib/userStorage").getUserData();
-    setUserPlan(localData?.plan || session?.user?.plan || "free");
+    fetch("/api/user/plan-status")
+      .then((response) => response.ok ? response.json() : null)
+      .then((status) => {
+        setUserPlan(status?.trialActive || status?.paidActive ? "pro" : status?.plan || localData?.plan || session?.user?.plan || "free");
+      })
+      .catch(() => {
+        setUserPlan(localData?.plan || session?.user?.plan || "free");
+      });
 
     if (localData) {
       setProfile({

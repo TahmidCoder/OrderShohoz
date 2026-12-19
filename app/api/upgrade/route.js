@@ -12,7 +12,22 @@ export async function POST(req) {
     }
 
     await connectDB();
-    const { phone, trxId, refCode } = await req.json();
+    const body = await req.json();
+    const phone = typeof body.phone === 'string' ? body.phone.trim() : '';
+    const trxId = typeof body.trxId === 'string' ? body.trxId.trim().toUpperCase() : '';
+    const refCode = typeof body.refCode === 'string' ? body.refCode.trim().toUpperCase() : '';
+
+    if (!/^(?:\+?880|0)1[3-9]\d{8}$/.test(phone)) {
+      return Response.json({ error: 'Invalid phone number' }, { status: 400 });
+    }
+
+    if (!/^[A-Z0-9]{6,30}$/.test(trxId)) {
+      return Response.json({ error: 'Invalid Transaction ID' }, { status: 400 });
+    }
+
+    if (!/^OS-\d{6}$/.test(refCode)) {
+      return Response.json({ error: 'Invalid reference code' }, { status: 400 });
+    }
 
     const user = await User.findById(session.user.id);
     if (!user) {
@@ -45,15 +60,33 @@ export async function POST(req) {
       }, { status: 400 });
     }
 
-    // Create upgrade request
-    const upgradeRequest = await UpgradeRequest.create({
-      userId: user._id,
-      phone,
-      trxId,
-      refCode,
-      amount: requiredAmount,
-      status: 'pending'
+    const duplicateTransaction = await UpgradeRequest.findOne({ trxId }).collation({
+      locale: 'en',
+      strength: 2
     });
+    if (duplicateTransaction) {
+      return Response.json({ error: 'This Transaction ID has already been used' }, { status: 400 });
+    }
+
+    // Create upgrade request
+    let upgradeRequest;
+    try {
+      upgradeRequest = await UpgradeRequest.create({
+        userId: user._id,
+        phone,
+        trxId,
+        refCode,
+        amount: requiredAmount,
+        status: 'pending'
+      });
+    } catch (error) {
+      if (error?.code === 11000) {
+        return Response.json({
+          error: 'You already have a pending request or this Transaction ID has already been used'
+        }, { status: 400 });
+      }
+      throw error;
+    }
 
     return Response.json({ 
       success: true,

@@ -18,11 +18,18 @@ export default function DashboardLayout({ children }) {
     fetch("/api/user/plan-status")
       .then(response => response.ok ? response.json() : null)
       .then(data => {
+        const now = Date.now();
+        const activeExpiry = data?.paidActive
+          ? data.planExpiresAt
+          : data?.trialActive
+            ? data.trialExpiresAt
+            : null;
         setSubscriptionStatus(data ? {
           ...data,
-          remainingDays: data.trialExpiresAt
-            ? Math.ceil((new Date(data.trialExpiresAt).getTime() - Date.now()) / 86400000)
+          remainingDays: activeExpiry
+            ? Math.ceil((new Date(activeExpiry).getTime() - now) / 86400000)
             : null,
+          subscriptionType: data.paidActive ? "pro" : data.trialActive ? "trial" : null,
         } : null);
         if (data && !data.accessActive) {
           router.replace("/dashboard/upgrade");

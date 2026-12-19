@@ -30,7 +30,14 @@ export async function GET(req) {
 
     const User = (await import("@/models/User")).default;
     const user = await User.findById(session.user.id);
-    const plan = user?.plan || "free";
+    const now = Date.now();
+    const trialActive = Boolean(user?.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
+    const paidActive = Boolean(
+      user?.plan === "pro" &&
+      user?.planExpiresAt &&
+      new Date(user.planExpiresAt).getTime() > now
+    );
+    const plan = trialActive || paidActive ? "pro" : user?.plan || "free";
 
     // Filter orders if user is Free plan: Show all past month orders, but only limited number from current month
     let hiddenOrdersCount = 0;

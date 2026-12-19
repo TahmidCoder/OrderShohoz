@@ -1274,8 +1274,8 @@ export default function PublicOrderForm({ form, user }) {
                 <SectionTitle step={2}>Delivery Zone</SectionTitle>
                 <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
                   {[
-                    { key: "insideCity", label: "Inside City" },
-                    { key: "outsideCity", label: "Outside City" },
+                    { key: "insideCity", label: "Inside Dhaka" },
+                    { key: "outsideCity", label: "Outside Dhaka" },
                   ].map((zone) => {
                     const selected = deliveryType === zone.key;
                     return (

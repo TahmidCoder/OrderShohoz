@@ -46,7 +46,13 @@ const UpgradeRequestSchema = new mongoose.Schema({
 });
 
 // Index for faster queries
-UpgradeRequestSchema.index({ userId: 1, status: 1 });
+UpgradeRequestSchema.index(
+  { userId: 1, status: 1 },
+  {
+    unique: true,
+    partialFilterExpression: { status: 'pending' }
+  }
+);
 UpgradeRequestSchema.index({ status: 1, createdAt: -1 });
 
 export default mongoose.models.UpgradeRequest || mongoose.model('UpgradeRequest', UpgradeRequestSchema);

@@ -104,7 +104,17 @@ export default async function OrderPage({ params }) {
       publicVariants: (liveProduct.variants || []).filter((variant) => !variant.isPrivate),
     } : {}),
   }));
-  const userData = JSON.parse(JSON.stringify(user));
+  const now = Date.now();
+  const trialActive = Boolean(user.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
+  const paidActive = Boolean(
+    user.plan === 'pro' &&
+    user.planExpiresAt &&
+    new Date(user.planExpiresAt).getTime() > now
+  );
+  const userData = JSON.parse(JSON.stringify({
+    ...user,
+    plan: trialActive || paidActive ? 'pro' : user.plan,
+  }));
 
   return <PublicOrderForm form={formData} user={userData} />;
 }

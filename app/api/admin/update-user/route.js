@@ -32,7 +32,7 @@ export async function POST(req) {
          const isAlreadyPro = previousPlan === 'pro' && user.planExpiresAt && new Date(user.planExpiresAt) > new Date();
          const currentExpiry = isAlreadyPro ? new Date(user.planExpiresAt).getTime() : Date.now();
          
-         const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 60 * 1000;
+         const durationMs = (SUBSCRIPTION_CONFIG.PRO_DURATION_DAYS || 30) * 24 * 60 * 60 * 1000;
 
          user.planStartedAt = new Date();
          // Stack duration

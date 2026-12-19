@@ -208,8 +208,14 @@ export default function CreateFormPage() {
     setIsMounted(true);
     const data = getUserData();
     // Prioritize local storage plan, fallback to session
-    const plan = data?.plan || session?.user?.plan || "free";
-    setUserPlan(plan);
+    fetch("/api/user/plan-status")
+      .then((response) => response.ok ? response.json() : null)
+      .then((status) => {
+        setUserPlan(status?.trialActive || status?.paidActive ? "pro" : status?.plan || data?.plan || session?.user?.plan || "free");
+      })
+      .catch(() => {
+        setUserPlan(data?.plan || session?.user?.plan || "free");
+      });
     fetch("/api/products")
       .then((res) => res.json())
       .then((data) => setProducts(data.products || []));
@@ -527,7 +533,7 @@ export default function CreateFormPage() {
             <div className="space-y-4">
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase">
-                  Inside City
+                  Inside Dhaka
                 </label>
                 <div className="relative mt-1">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
@@ -556,7 +562,7 @@ export default function CreateFormPage() {
               </div>
               <div>
                 <label className="text-xs font-semibold text-slate-500 uppercase">
-                  Outside City
+                  Outside Dhaka
                 </label>
                 <div className="relative mt-1">
                   <span className="absolute left-3 top-1/2 -translate-y-1/2 text-slate-400 font-bold">
