@@ -1,7 +1,7 @@
 import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
 import User from '@/models/User';
-import '@/models/Product';
+import Product from '@/models/Product';
 import PublicOrderForm from './PublicOrderForm';
 
 export const dynamic = 'force-dynamic';
@@ -11,12 +11,15 @@ export async function generateMetadata({ params }) {
   const { shopName, formSlug } = await params;
   
   await dbConnect();
-  const user = await User.findOne({ shopName: shopName.toLowerCase() });
+  const user = await User.findOne({
+    shopName: new RegExp(`^${shopName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+  });
   if (!user) return { title: 'Shop Not Found' };
 
-  const form = await Form.findOne({ slug: formSlug, userId: user._id })
-    .populate('productId', 'name')
-    .lean();
+  const form = await Form.findOne({
+    slug: new RegExp(`^${formSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    userId: user._id,
+  }).lean();
   
   if (!form) {
     return {
@@ -26,7 +29,7 @@ export async function generateMetadata({ params }) {
 
   return {
     title: `${form.title} - ${user.branding?.businessName || user.name}`,
-    description: `Place your order for ${form.productId?.name || form.title}`,
+    description: `Place your order for ${form.title}`,
   };
 }
 
@@ -34,7 +37,9 @@ export default async function OrderPage({ params }) {
   const { shopName, formSlug } = await params;
   
   await dbConnect();
-  const user = await User.findOne({ shopName: shopName.toLowerCase() }).lean();
+  const user = await User.findOne({
+    shopName: new RegExp(`^${shopName.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+  }).lean();
   
   if (!user) {
     return (
@@ -51,9 +56,10 @@ export default async function OrderPage({ params }) {
   // Free users are now allowed to have 1 public form.
   // We've enforced the 1-form limit at creation time.
 
-  const form = await Form.findOne({ slug: formSlug, userId: user._id })
-    .populate('productId')
-    .lean();
+  const form = await Form.findOne({
+    slug: new RegExp(`^${formSlug.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')}$`, 'i'),
+    userId: user._id,
+  }).lean();
 
   if (!form) {
     return (
@@ -84,8 +90,9 @@ export default async function OrderPage({ params }) {
     );
   }
 
-  const liveProduct =
-    form.productId && typeof form.productId === 'object' ? form.productId : null;
+  const liveProduct = form.productId
+    ? await Product.findOne({ _id: form.productId, userId: user._id }).lean()
+    : null;
   const formData = JSON.parse(JSON.stringify({
     ...form,
     ...(liveProduct ? {
