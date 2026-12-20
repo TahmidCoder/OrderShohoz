@@ -1,14 +1,11 @@
 import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import UpgradeRequest from '@/models/UpgradeRequest';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 export async function POST(req) {
   try {
-    // Security check
-    const adminPass = req.headers.get('x-admin-password');
-    if (adminPass !== 'tahmid') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();
 
@@ -55,6 +52,6 @@ export async function POST(req) {
 
   } catch (error) {
     console.error('Maintenance error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to complete maintenance' }, { status: 500 });
   }
 }

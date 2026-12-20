@@ -1,791 +1,1105 @@
 'use client';
 
-import { useState, useEffect, Fragment } from 'react';
-import { 
-  Users, FileText, TrendingUp, Search, Shield, 
-  ChevronDown, ChevronUp, Zap, Check, Loader,
-  Clock, XCircle, CheckCircle2, Package, Eye, ShoppingCart, 
-  Sparkles, LayoutDashboard, Settings, Layers, Trash2,
-  BarChart4, ArrowUpRight, Crown, Filter, ChevronRight, MoreVertical,
-  Smartphone, CreditCard
+import { useState, useEffect, useMemo, useCallback, Fragment } from 'react';
+import {
+  LayoutDashboard, Users, Zap, Wrench, Search, Shield, LogOut, RefreshCw,
+  Menu, X, Crown, FileText, ShoppingCart, Eye, Package, Clock, CheckCircle2,
+  XCircle, Trash2, ChevronDown, Copy, Smartphone, Hash, CreditCard,
+  Sparkles, Inbox, AlertTriangle, ArrowUpRight, TrendingUp,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import Link from 'next/link';
 import { motion, AnimatePresence } from 'framer-motion';
 
+/* -------------------------------------------------------------------------- */
+/*  Config & helpers                                                          */
+/* -------------------------------------------------------------------------- */
+
+const NAV = [
+  { id: 'overview', label: 'Overview', icon: LayoutDashboard },
+  { id: 'users', label: 'Users', icon: Users },
+  { id: 'upgrades', label: 'Upgrade requests', icon: Zap },
+  { id: 'maintenance', label: 'Maintenance', icon: Wrench },
+];
+
+const PAGE_META = {
+  overview: { title: 'Overview', desc: 'A quick look at how your platform is doing.' },
+  users: { title: 'Users', desc: 'Manage accounts, plans and see what each user has created.' },
+  upgrades: { title: 'Upgrade requests', desc: 'Review payments and approve or reject Pro upgrades.' },
+  maintenance: { title: 'Maintenance', desc: 'Tools to keep your database clean.' },
+};
+
+const fmtDate = (d) =>
+  d ? new Date(d).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+
+const fmtDateTime = (d) =>
+  d
+    ? new Date(d).toLocaleString('en-GB', {
+        day: 'numeric', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit',
+      })
+    : '—';
+
 const getTimeRemaining = (expiryDate) => {
   if (!expiryDate) return null;
   const remaining = new Date(expiryDate) - new Date();
-  // if (remaining <= 0) return null;
-  
+  if (remaining <= 0) return { text: 'Expired', expired: true };
+
   const days = Math.floor(remaining / (1000 * 60 * 60 * 24));
   const hours = Math.floor((remaining % (1000 * 60 * 60 * 24)) / (1000 * 60 * 60));
   const minutes = Math.floor((remaining % (1000 * 60 * 60)) / (1000 * 60));
 
-  if (days > 0) return `${days}d ${hours}h left`;
-  return `${hours}h ${minutes}m left`;
+  return { text: days > 0 ? `${days}d ${hours}h left` : `${hours}h ${minutes}m left`, expired: false };
 };
 
-export default function AdminPage() {
-  const [stats, setStats] = useState(null);
-  const [loading, setLoading] = useState(true);
-  const [search, setSearch] = useState('');
-  const [expandedUser, setExpandedUser] = useState(null);
-  const [updating, setUpdating] = useState(null);
-  const [activeTab, setActiveTab] = useState('overview'); // overview, users, upgrades, maintenance
-  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
-  const [adminPassword, setAdminPassword] = useState('');
+const initialOf = (name) => (name || '?').trim().charAt(0).toUpperCase() || '?';
 
-  useEffect(() => {
-    const saved = localStorage.getItem('os_admin_auth');
-    if (saved === 'tahmid') {
-      setIsAdminAuthenticated(true);
-    } else {
-      setLoading(false);
-    }
-  }, []);
-
-  useEffect(() => {
-    if (isAdminAuthenticated) {
-      fetchStats();
-    }
-  }, [isAdminAuthenticated]);
-
-  const handleAdminLogin = (e) => {
-    e.preventDefault();
-    if (adminPassword === 'tahmid') {
-      localStorage.setItem('os_admin_auth', 'tahmid');
-      setIsAdminAuthenticated(true);
-      toast.success("Welcome back, Commander");
-    } else {
-      toast.error("Security code incorrect");
-    }
-  };
-
-  const fetchStats = async () => {
-    setLoading(true);
-    try {
-      const res = await fetch('/api/admin/stats', {
-        headers: { 'x-admin-password': 'tahmid' }
-      });
-      if (!res.ok) throw new Error('Failed to fetch');
-      const data = await res.json();
-      setStats(data);
-    } catch (error) {
-      toast.error('Failed to load system metrics');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleUpdatePlan = async (userId, newPlan) => {
-    if (!confirm(`Switch user to ${newPlan.toUpperCase()} plan?`)) return;
-    
-    setUpdating(userId);
-    try {
-        const res = await fetch('/api/admin/update-user', {
-            method: 'POST',
-            headers: { 
-              'Content-Type': 'application/json',
-              'x-admin-password': 'tahmid'
-            },
-            body: JSON.stringify({ userId, plan: newPlan })
-        });
-        
-        if (res.ok) {
-            toast.success("License updated successfully");
-            fetchStats();
-        } else {
-            toast.error("Modification failed");
-        }
-    } catch (e) {
-        toast.error("Network error during update");
-    } finally {
-        setUpdating(null);
-    }
-  };
-
-  const cleanupRequests = async () => {
-    if (!confirm('This will delete all duplicate and old upgrade requests, keeping only the most recent processed ones. Proceed?')) return;
-    
-    setLoading(true);
-    try {
-      const res = await fetch('/api/admin/maintenance/cleanup-requests', {
-        method: 'POST',
-        headers: { 'x-admin-password': 'tahmid' }
-      });
-      if (res.ok) {
-        toast.success("Database cleanup completed");
-        fetchStats();
-      } else {
-        toast.error("Cleanup process failed");
-      }
-    } catch (e) {
-      toast.error("Error during maintenance");
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const filteredUsers = stats?.users?.filter(u => 
-    (u.name || '').toLowerCase().includes(search.toLowerCase()) || 
-    (u.email || '').toLowerCase().includes(search.toLowerCase()) ||
-    (u.shopName || '').toLowerCase().includes(search.toLowerCase())
-  ) || [];
-
-  if (loading && !stats) {
-    return (
-      <div className="min-h-screen flex items-center justify-center bg-slate-50">
-        <div className="relative">
-          <div className="w-16 h-16 border-4 border-indigo-100 border-t-indigo-600 rounded-full animate-spin"></div>
-          <div className="absolute inset-0 flex items-center justify-center">
-            <Shield className="w-6 h-6 text-indigo-600 animate-pulse" />
-          </div>
-        </div>
-      </div>
-    );
+const copyText = async (text) => {
+  try {
+    await navigator.clipboard.writeText(String(text));
+    toast.success('Copied');
+  } catch {
+    toast.error('Could not copy');
   }
+};
 
-  if (!isAdminAuthenticated) {
-    return (
-      <div className="min-h-screen bg-white flex items-center justify-center p-6 relative overflow-hidden">
-        {/* Background Accents */}
-        <div className="absolute top-[-20%] left-[-10%] w-[50%] h-[50%] bg-indigo-50 blur-[120px] rounded-full"></div>
-        <div className="absolute bottom-[-20%] right-[-10%] w-[50%] h-[50%] bg-purple-50 blur-[120px] rounded-full"></div>
+/* -------------------------------------------------------------------------- */
+/*  Small UI building blocks                                                  */
+/* -------------------------------------------------------------------------- */
 
-        <motion.div 
-          initial={{ opacity: 0, scale: 0.95 }}
-          animate={{ opacity: 1, scale: 1 }}
-          className="max-w-md w-full bg-white/80 backdrop-blur-xl rounded-[2.5rem] p-12 shadow-[0_20px_50px_rgba(79,70,229,0.1)] border border-slate-200 relative z-10"
-        >
-          <div className="flex flex-col items-center text-center mb-10">
-            <div className="w-20 h-20 bg-gradient-to-br from-indigo-500 to-indigo-700 rounded-3xl flex items-center justify-center text-white mb-6 shadow-xl shadow-indigo-500/20">
-              <Shield size={40} />
-            </div>
-            <h1 className="text-4xl font-black text-slate-900 mb-2 tracking-tight">Admin Portal</h1>
-            <p className="text-slate-500 font-medium">Elevated privileges required</p>
-          </div>
-
-          <form onSubmit={handleAdminLogin} className="space-y-6">
-            <div className="relative group">
-              <input
-                type="password"
-                value={adminPassword}
-                onChange={(e) => setAdminPassword(e.target.value)}
-                placeholder="Access Secret"
-                className="w-full px-8 py-5 bg-slate-50 border border-slate-200 rounded-2xl focus:border-indigo-500 focus:bg-white focus:outline-none font-bold transition-all text-center text-slate-900 placeholder:text-slate-400 relative z-10"
-                autoFocus
-              />
-            </div>
-            <button
-              type="submit"
-              className="w-full py-5 bg-indigo-600 hover:bg-indigo-700 text-white font-black rounded-2xl shadow-xl shadow-indigo-600/20 active:scale-[0.98] transition-all relative overflow-hidden group"
-            >
-              <span className="relative z-10">Login to System</span>
-            </button>
-          </form>
-          
-          <div className="mt-10 text-center">
-            <Link href="/" className="text-sm font-bold text-slate-400 hover:text-indigo-600 transition-colors">
-              ← Return to Dashboard
-            </Link>
-          </div>
-        </motion.div>
-      </div>
-    );
-  }
-
+function Card({ className = '', children }) {
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 font-sans selection:bg-indigo-100 selection:text-indigo-900">
-      {/* Sidebar Navigation */}
-      <div className="fixed left-0 top-0 bottom-0 w-24 bg-white border-r border-slate-200 flex flex-col items-center py-8 z-50">
-        <div className="w-12 h-12 bg-indigo-600 rounded-xl flex items-center justify-center text-white mb-12 shadow-lg shadow-indigo-600/20">
-          <Shield size={24} />
-        </div>
-        
-        <div className="flex-1 flex flex-col gap-8">
-           {[
-             { id: 'overview', icon: LayoutDashboard },
-             { id: 'users', icon: Users },
-             { id: 'upgrades', icon: Zap },
-             { id: 'maintenance', icon: Settings }
-           ].map((item) => (
-             <button
-               key={item.id}
-               onClick={() => setActiveTab(item.id)}
-               className={`p-4 rounded-2xl transition-all relative group ${
-                 activeTab === item.id 
-                 ? 'bg-indigo-50 text-indigo-600 shadow-sm' 
-                 : 'text-slate-400 hover:text-slate-600 hover:bg-slate-50'
-               }`}
-             >
-               <item.icon size={26} />
-               <div className="absolute left-[110%] top-1/2 -translate-y-1/2 px-3 py-1 bg-slate-900 text-white text-[10px] font-black uppercase tracking-widest rounded-lg opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap pointer-events-none">
-                 {item.id}
-               </div>
-             </button>
-           ))}
-        </div>
-
-        <button 
-          onClick={() => {
-            localStorage.removeItem('os_admin_auth');
-            setIsAdminAuthenticated(false);
-          }}
-          className="p-4 text-slate-400 hover:text-red-500 transition-colors"
-        >
-          <MoreVertical size={24} />
-        </button>
-      </div>
-
-      <div className="pl-24">
-        {/* Top Header */}
-        <header className="h-24 border-b border-slate-200 bg-white/50 backdrop-blur-md sticky top-0 z-40 px-12 flex items-center justify-between">
-           <div className="flex items-center gap-4">
-              <h2 className="text-2xl font-black text-slate-900 tracking-tight capitalize">{activeTab}</h2>
-              <div className="h-4 w-[1px] bg-slate-200"></div>
-              <div className="text-xs font-bold text-slate-500 uppercase tracking-widest flex items-center gap-2">
-                <div className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></div>
-                System Operational
-              </div>
-           </div>
-
-           <div className="flex items-center gap-6">
-              <div className="relative group hidden md:block">
-                <Search className="absolute left-4 top-1/2 -translate-y-1/2 text-slate-400 w-4 h-4" />
-                <input 
-                  type="text" 
-                  placeholder="Universal Search..." 
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  className="bg-slate-100 border border-transparent rounded-2xl pl-12 pr-6 py-2.5 text-sm font-medium w-64 focus:w-80 transition-all focus:border-indigo-500 focus:bg-white focus:outline-none"
-                />
-              </div>
-              <button onClick={fetchStats} className="p-3 bg-slate-100 rounded-2xl hover:bg-slate-200 transition-all text-slate-500">
-                <MoreVertical size={20} />
-              </button>
-           </div>
-        </header>
-
-        <main className="p-12 max-w-[1600px] mx-auto">
-          {activeTab === 'overview' && (
-            <div className="space-y-12">
-               {/* Hero Stats */}
-               <div className="grid grid-cols-1 md:grid-cols-4 gap-8">
-                  {[
-                    { label: 'Total Users', value: stats?.totalUsers, icon: Users, color: 'blue' },
-                    { label: 'Active Forms', value: stats?.totalForms, icon: FileText, color: 'indigo' },
-                    { label: 'Total Orders', value: stats?.totalOrders, icon: BarChart4, color: 'emerald' },
-                    { label: 'Pro Members', value: stats?.users?.filter(u => u.plan === 'pro').length, icon: Crown, color: 'amber' }
-                  ].map((stat, i) => (
-                    <motion.div
-                      key={i}
-                      initial={{ opacity: 0, y: 20 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      transition={{ delay: i * 0.1 }}
-                      className="bg-white border border-slate-200 p-8 rounded-[2rem] relative overflow-hidden group hover:border-indigo-500 shadow-sm hover:shadow-xl transition-all"
-                    >
-                      <div className="relative z-10 flex flex-col justify-between h-full">
-                         <div className="flex items-center justify-between mb-8">
-                            <div className={`w-14 h-14 bg-slate-50 text-indigo-600 rounded-2xl flex items-center justify-center group-hover:scale-110 group-hover:bg-indigo-600 group-hover:text-white transition-all`}>
-                               <stat.icon size={28} />
-                            </div>
-                            <ArrowUpRight className="text-slate-300 group-hover:text-indigo-600 transition-colors" />
-                         </div>
-                         <div>
-                            <p className="text-[10px] font-black text-slate-500 uppercase tracking-[0.2em] mb-1">{stat.label}</p>
-                            <h3 className="text-4xl font-black text-slate-900 tracking-tighter">{stat.value || 0}</h3>
-                         </div>
-                      </div>
-                    </motion.div>
-                  ))}
-               </div>
-
-               {/* Activity & Performance Grid */}
-               <div className="grid lg:grid-cols-3 gap-8">
-                  <div className="lg:col-span-2 bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-sm">
-                     <div className="flex items-center justify-between mb-10">
-                        <h3 className="text-2xl font-black text-slate-900 tracking-tight">Top Performance</h3>
-                        <Link href="/admin" className="text-xs font-black text-indigo-600 uppercase tracking-widest hover:text-indigo-700 transition-colors">Analytical View</Link>
-                     </div>
-                     <div className="space-y-6">
-                        {stats?.popularForms?.map((form, i) => (
-                          <div key={i} className="flex items-center gap-6 p-6 bg-slate-50 rounded-3xl border border-transparent hover:border-indigo-100 hover:bg-white hover:shadow-md transition-all group">
-                             <div className="w-12 h-12 flex items-center justify-center font-black text-lg text-slate-400 bg-white border border-slate-200 rounded-2xl group-hover:text-indigo-600 transition-colors">
-                               {i+1}
-                             </div>
-                             <div className="flex-1 min-w-0">
-                                <h4 className="font-black text-slate-800 truncate pr-4 group-hover:text-indigo-600 transition-colors">{form.title}</h4>
-                                <div className="text-[10px] font-bold text-slate-500 uppercase tracking-widest mt-1">Provider: {form.ownerName}</div>
-                             </div>
-                             <div className="flex gap-8">
-                                <div className="text-right">
-                                   <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Orders</div>
-                                   <div className="text-lg font-black text-emerald-600">{form.orderCount}</div>
-                                </div>
-                                <div className="text-right">
-                                   <div className="text-[10px] font-black text-slate-400 uppercase mb-1">Views</div>
-                                   <div className="text-lg font-black text-slate-600">{form.views || 0}</div>
-                                </div>
-                             </div>
-                          </div>
-                        ))}
-                     </div>
-                  </div>
-
-                  <div className="flex flex-col gap-8">
-                     <div className="bg-gradient-to-br from-indigo-600 to-indigo-800 rounded-[2.5rem] p-10 text-white relative overflow-hidden group shadow-lg shadow-indigo-200">
-                        <div className="relative z-10">
-                           <Layers className="w-10 h-10 mb-8 text-white/50" />
-                           <h4 className="text-xs font-black uppercase tracking-[0.2em] opacity-80 mb-2">Platform Efficiency</h4>
-                           <div className="text-5xl font-black mb-4">
-                             {stats?.totalUsers > 0 ? (stats.totalOrders / stats.totalUsers).toFixed(1) : 0}
-                           </div>
-                           <p className="text-indigo-100 font-bold text-sm leading-relaxed">Average order volume per registered user across the infrastructure.</p>
-                        </div>
-                        <div className="absolute top-0 right-0 p-8 opacity-10 blur-xl group-hover:blur-none transition-all">
-                           <BarChart4 size={120} />
-                        </div>
-                     </div>
-
-                     <div className="bg-white border border-slate-200 rounded-[2.5rem] p-10 shadow-sm flex-1">
-                        <h4 className="text-xs font-black text-slate-500 uppercase tracking-widest mb-8">User Segments</h4>
-                        <div className="space-y-8">
-                           {[
-                             { label: 'Free Accounts', value: stats?.users?.filter(u => u.plan === 'free').length, color: 'bg-slate-200' },
-                             { label: 'Pro Licenses', value: stats?.users?.filter(u => u.plan === 'pro').length, color: 'bg-indigo-600' }
-                           ].map((p, i) => (
-                             <div key={i}>
-                                <div className="flex justify-between items-end mb-3">
-                                   <span className="text-sm font-black text-slate-600">{p.label}</span>
-                                   <span className="text-2xl font-black text-slate-900">{p.value}</span>
-                                </div>
-                                <div className="h-3 bg-slate-100 rounded-full overflow-hidden">
-                                   <motion.div 
-                                     initial={{ width: 0 }}
-                                     animate={{ width: `${stats?.totalUsers > 0 ? (p.value / stats?.totalUsers) * 100 : 0}%` }}
-                                     className={`h-full ${p.color} rounded-full`}
-                                   />
-                                </div>
-                             </div>
-                           ))}
-                        </div>
-                     </div>
-                  </div>
-               </div>
-            </div>
-          )}
-
-          {activeTab === 'users' && (
-            <div className="space-y-8">
-               <div className="bg-white border border-slate-200 rounded-[2.5rem] overflow-hidden shadow-sm">
-                  <div className="p-10 border-b border-slate-100 flex flex-col md:flex-row gap-6 justify-between items-center bg-slate-50/50">
-                     <div className="flex items-center gap-4">
-                        <div className="w-12 h-12 bg-indigo-600 text-white rounded-2xl flex items-center justify-center shadow-lg shadow-indigo-100">
-                           <Users size={24} />
-                        </div>
-                        <div>
-                           <h3 className="text-xl font-black text-slate-900">User Registry</h3>
-                           <p className="text-xs font-bold text-slate-500 uppercase tracking-widest">{filteredUsers.length} records found</p>
-                        </div>
-                     </div>
-                     
-                     <div className="flex items-center gap-4 w-full md:w-auto">
-                        <div className="bg-white border border-slate-200 rounded-2xl px-5 py-3 flex items-center gap-3 w-full md:w-80 shadow-sm">
-                           <Filter size={18} className="text-slate-400" />
-                           <input 
-                             type="text" 
-                             placeholder="Filter Identity..." 
-                             value={search}
-                             onChange={(e) => setSearch(e.target.value)}
-                             className="bg-transparent text-sm font-bold focus:outline-none w-full text-slate-900"
-                           />
-                        </div>
-                     </div>
-                  </div>
-
-                  <div className="overflow-x-auto">
-                     <table className="w-full text-left">
-                        <thead>
-                           <tr className="bg-slate-50 text-[10px] font-black text-slate-500 uppercase tracking-widest border-b border-slate-200">
-                              <th className="px-10 py-6">User Identity</th>
-                              <th className="px-6 py-6 text-center">Subscription</th>
-                              <th className="px-6 py-6 text-center">Assets / Engagement</th>
-                              <th className="px-10 py-6 text-right">Actions</th>
-                           </tr>
-                        </thead>
-                        <tbody className="divide-y divide-slate-100">
-                           {filteredUsers.map(user => (
-                              <Fragment key={user._id}>
-                                 <tr className="hover:bg-slate-50/50 transition-all group">
-                                    <td className="px-10 py-8">
-                                       <div className="flex items-center gap-4">
-                                          <div className="w-12 h-12 bg-slate-100 rounded-2xl flex items-center justify-center font-black text-slate-500 group-hover:bg-indigo-600 group-hover:text-white transition-all transform group-hover:scale-105">
-                                             {user.name?.[0].toUpperCase()}
-                                          </div>
-                                          <div>
-                                             <div className="font-black text-slate-900 text-lg leading-tight group-hover:text-indigo-600 transition-colors">{user.name}</div>
-                                             <div className="text-xs font-bold text-slate-500 mt-0.5 tracking-tight">{user.email}</div>
-                                          </div>
-                                       </div>
-                                    </td>
-                                    <td className="px-6 py-8">
-                                       <div className="flex justify-center">
-                                          {user.plan === 'pro' ? (
-                                             <div className="flex flex-col items-center gap-1">
-                                                <span className="flex items-center gap-2 px-4 py-2 bg-indigo-50 text-indigo-600 border border-indigo-100 rounded-xl text-[10px] font-black uppercase tracking-widest shadow-sm">
-                                                   <Zap className="w-3 h-3" /> Pro License
-                                                </span>
-                                                {getTimeRemaining(user.planExpiresAt) && (
-                                                   <span className="text-[10px] font-bold text-indigo-500 flex items-center gap-1">
-                                                      <Clock size={10} /> {getTimeRemaining(user.planExpiresAt)}
-                                                      
-                                                   </span>
-                                                )}
-                                                </div>
-                                          ) : (
-                                             <span className="px-4 py-2 bg-slate-50 text-slate-400 border border-slate-200 rounded-xl text-[10px] font-black uppercase tracking-widest">
-                                                Standard
-                                             </span>
-                                          )}
-                                       </div>
-                                    </td>
-                                    <td className="px-6 py-8">
-                                       <div className="flex flex-col items-center gap-1">
-                                          <div className="flex items-center gap-3">
-                                             <div className="flex items-center gap-1.5 text-slate-700">
-                                                <FileText size={14} className="text-slate-400" />
-                                                <span className="font-black text-base">{user.formCount}</span>
-                                             </div>
-                                             <div className="h-3 w-[1px] bg-slate-200"></div>
-                                             <div className="flex items-center gap-1.5 text-slate-700">
-                                                <ShoppingCart size={14} className="text-slate-400" />
-                                                <span className="font-black text-base">{user.totalOrders || 0}</span>
-                                             </div>
-                                          </div>
-                                          <div className="text-[9px] font-black text-slate-400 uppercase tracking-widest">Global Stream</div>
-                                       </div>
-                                    </td>
-                                    <td className="px-10 py-8 text-right">
-                                       <div className="flex items-center justify-end gap-3">
-                                          <button 
-                                            onClick={() => handleUpdatePlan(user._id, user.plan === 'pro' ? 'free' : 'pro')}
-                                            disabled={updating === user._id}
-                                            className={`px-6 py-3 rounded-2xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                                               user.plan === 'free' 
-                                                  ? 'bg-indigo-600 text-white hover:bg-indigo-700 shadow-lg shadow-indigo-100' 
-                                                  : 'bg-white text-red-600 border border-red-100 hover:bg-red-50'
-                                            }`}
-                                          >
-                                             {updating === user._id ? 'Updating...' : (user.plan === 'free' ? 'Authorize Pro' : 'Revoke Access')}
-                                          </button>
-                                          <button 
-                                            onClick={() => setExpandedUser(expandedUser === user._id ? null : user._id)}
-                                            className="p-3 bg-white border border-slate-200 text-slate-400 hover:text-indigo-600 hover:border-indigo-100 rounded-2xl transition-all shadow-sm"
-                                          >
-                                             {expandedUser === user._id ? <ChevronUp size={20} /> : <ChevronDown size={20} />}
-                                          </button>
-                                       </div>
-                                    </td>
-                                 </tr>
-                                 <AnimatePresence>
-                                    {expandedUser === user._id && (
-                                       <motion.tr 
-                                         initial={{ opacity: 0, height: 0 }}
-                                         animate={{ opacity: 1, height: 'auto' }}
-                                         exit={{ opacity: 0, height: 0 }}
-                                         className="bg-slate-50/50"
-                                       >
-                                          <td colSpan={4} className="px-10 py-10">
-                                             <div className="grid grid-cols-1 lg:grid-cols-4 gap-8">
-                                                <div className="lg:col-span-1 space-y-4">
-                                                   <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest">Metadata</h5>
-                                                   <div className="space-y-3">
-                                                      <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                                                         <div className="text-[9px] text-slate-400 font-black uppercase mb-1">Created At</div>
-                                                         <div className="text-sm font-bold text-slate-900">{new Date(user.createdAt).toLocaleDateString()}</div>
-                                                      </div>
-                                                      <div className="p-4 bg-white border border-slate-200 rounded-2xl shadow-sm">
-                                                         <div className="text-[9px] text-slate-400 font-black uppercase mb-1">Asset ID</div>
-                                                         <div className="text-[10px] font-mono text-indigo-600 truncate">{user._id}</div>
-                                                      </div>
-                                                   </div>
-                                                </div>
-                                                <div className="lg:col-span-3">
-                                                   <h5 className="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-4">Form Assets</h5>
-                                                   <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                                                      {user.forms?.length > 0 ? user.forms.map(form => (
-                                                         <div key={form.id} className="bg-white p-5 rounded-2xl border border-slate-200 hover:border-indigo-500 hover:shadow-md transition-all flex items-center justify-between group/card">
-                                                            <div className="flex-1 min-w-0">
-                                                               <div className="font-bold text-slate-800 group-hover/card:text-indigo-600 truncate">{form.title}</div>
-                                                               <div className="flex items-center gap-4 mt-2">
-                                                                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                                                                     <Eye size={12} className="text-slate-300" /> {form.views}
-                                                                  </div>
-                                                                  <div className="flex items-center gap-1.5 text-xs font-bold text-slate-500">
-                                                                     <Package size={12} className="text-slate-300" /> {form.orders}
-                                                                  </div>
-                                                               </div>
-                                                            </div>
-                                                            <ChevronRight size={18} className="text-slate-200 group-hover/card:text-indigo-600 group-hover/card:translate-x-1 transition-all" />
-                                                         </div>
-                                                      )) : (
-                                                         <div className="col-span-full py-8 text-center bg-white rounded-2xl border-2 border-dashed border-slate-200 text-slate-400 font-bold text-sm">
-                                                            No active forms discovered.
-                                                         </div>
-                                                      )}
-                                                   </div>
-                                                </div>
-                                             </div>
-                                          </td>
-                                       </motion.tr>
-                                    )}
-                                 </AnimatePresence>
-                              </Fragment>
-                           ))}
-                        </tbody>
-                     </table>
-                  </div>
-               </div>
-            </div>
-          )}
-
-          {activeTab === 'upgrades' && (
-            <UpgradeRequestsTab onRefresh={fetchStats} />
-          )}
-
-          {activeTab === 'maintenance' && (
-            <div className="max-w-2xl mx-auto space-y-8">
-               <div className="bg-white border border-slate-200 rounded-[2.5rem] p-12 text-center shadow-sm">
-                  <div className="w-20 h-20 bg-amber-50 text-amber-600 rounded-3xl flex items-center justify-center mx-auto mb-8 shadow-lg shadow-amber-50">
-                     <Settings size={40} className="animate-spin-slow" />
-                  </div>
-                  <h3 className="text-3xl font-black text-slate-900 mb-4 tracking-tight">System Maintenance</h3>
-                  <p className="text-slate-500 font-medium mb-12">Authorized tools for database optimization and redundancy removal.</p>
-                  
-                  <div className="space-y-4">
-                     <button 
-                       onClick={cleanupRequests}
-                       disabled={loading}
-                       className="w-full py-6 bg-slate-50 border border-slate-200 hover:bg-white hover:border-indigo-500/30 rounded-3xl flex items-center justify-between px-8 group transition-all"
-                     >
-                        <div className="flex items-center gap-6">
-                           <div className="w-14 h-14 bg-white border border-slate-200 text-indigo-600 rounded-2xl flex items-center justify-center group-hover:scale-110 transition-transform shadow-sm">
-                              <Trash2 size={24} />
-                           </div>
-                           <div className="text-left">
-                              <div className="font-black text-slate-900 group-hover:text-indigo-600 transition-colors">Cleanup Records</div>
-                              <div className="text-[10px] font-bold text-slate-400 uppercase tracking-widest">Purge Redundant Request IDs</div>
-                           </div>
-                        </div>
-                        <ChevronRight className="text-slate-200 group-hover:text-indigo-600 group-hover:translate-x-1 transition-all" />
-                     </button>
-                  </div>
-               </div>
-            </div>
-          )}
-        </main>
-      </div>
-
-      <style jsx global>{`
-        @keyframes spin-slow {
-          from { transform: rotate(0deg); }
-          to { transform: rotate(360deg); }
-        }
-        .animate-spin-slow {
-          animation: spin-slow 8s linear infinite;
-        }
-      `}</style>
+    <div className={`bg-white border border-slate-200 rounded-2xl shadow-[0_1px_2px_rgba(15,23,42,0.04)] ${className}`}>
+      {children}
     </div>
   );
 }
 
-function UpgradeRequestsTab({ onRefresh }) {
+function Spinner({ className = 'w-5 h-5' }) {
+  return <div className={`${className} border-2 border-slate-200 border-t-indigo-600 rounded-full animate-spin`} />;
+}
+
+function EmptyState({ icon: Icon = Inbox, title, text }) {
+  return (
+    <div className="py-16 px-6 text-center">
+      <div className="w-12 h-12 mx-auto mb-4 rounded-xl bg-slate-100 text-slate-400 flex items-center justify-center">
+        <Icon size={22} />
+      </div>
+      <p className="font-semibold text-slate-800">{title}</p>
+      {text && <p className="text-sm text-slate-500 mt-1 max-w-sm mx-auto">{text}</p>}
+    </div>
+  );
+}
+
+function PlanBadge({ plan }) {
+  return plan === 'pro' ? (
+    <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold bg-indigo-50 text-indigo-700 ring-1 ring-inset ring-indigo-200">
+      <Crown size={12} /> Pro
+    </span>
+  ) : (
+    <span className="inline-flex items-center px-2.5 py-1 rounded-full text-xs font-semibold bg-slate-100 text-slate-600 ring-1 ring-inset ring-slate-200">
+      Free
+    </span>
+  );
+}
+
+function StatusBadge({ status }) {
+  const map = {
+    pending: { cls: 'bg-amber-50 text-amber-700 ring-amber-200', Icon: Clock, label: 'Pending' },
+    approved: { cls: 'bg-emerald-50 text-emerald-700 ring-emerald-200', Icon: CheckCircle2, label: 'Approved' },
+    rejected: { cls: 'bg-red-50 text-red-700 ring-red-200', Icon: XCircle, label: 'Rejected' },
+  };
+  const { cls, Icon, label } = map[status] || map.pending;
+  return (
+    <span className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-full text-xs font-semibold ring-1 ring-inset ${cls}`}>
+      <Icon size={12} /> {label}
+    </span>
+  );
+}
+
+function Avatar({ name, size = 'w-10 h-10' }) {
+  return (
+    <div className={`${size} shrink-0 rounded-full bg-gradient-to-br from-indigo-500 to-violet-600 text-white flex items-center justify-center text-sm font-semibold`}>
+      {initialOf(name)}
+    </div>
+  );
+}
+
+function ConfirmDialog({ dialog, onClose }) {
+  const [busy, setBusy] = useState(false);
+
+  useEffect(() => {
+    if (!dialog) return;
+    const onKey = (e) => e.key === 'Escape' && !busy && onClose();
+    window.addEventListener('keydown', onKey);
+    return () => window.removeEventListener('keydown', onKey);
+  }, [dialog, busy, onClose]);
+
+  const run = async () => {
+    setBusy(true);
+    try {
+      await dialog.onConfirm();
+    } finally {
+      setBusy(false);
+      onClose();
+    }
+  };
+
+  const danger = dialog?.tone === 'danger';
+
+  return (
+    <AnimatePresence>
+      {dialog && (
+        <motion.div
+          className="fixed inset-0 z-[100] flex items-center justify-center p-4 bg-slate-900/40 backdrop-blur-sm"
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          onClick={() => !busy && onClose()}
+        >
+          <motion.div
+            initial={{ opacity: 0, y: 12, scale: 0.97 }}
+            animate={{ opacity: 1, y: 0, scale: 1 }}
+            exit={{ opacity: 0, y: 12, scale: 0.97 }}
+            onClick={(e) => e.stopPropagation()}
+            className="w-full max-w-md bg-white rounded-2xl shadow-2xl p-6"
+          >
+            <div className={`w-11 h-11 rounded-full flex items-center justify-center mb-4 ${danger ? 'bg-red-50 text-red-600' : 'bg-indigo-50 text-indigo-600'}`}>
+              <AlertTriangle size={20} />
+            </div>
+            <h3 className="text-lg font-semibold text-slate-900">{dialog.title}</h3>
+            <p className="text-sm text-slate-500 mt-1.5 leading-relaxed">{dialog.description}</p>
+            <div className="flex justify-end gap-2 mt-6">
+              <button
+                onClick={onClose}
+                disabled={busy}
+                className="px-4 py-2 rounded-lg text-sm font-medium text-slate-700 hover:bg-slate-100 transition disabled:opacity-50"
+              >
+                Cancel
+              </button>
+              <button
+                onClick={run}
+                disabled={busy}
+                className={`px-4 py-2 rounded-lg text-sm font-semibold text-white transition disabled:opacity-60 flex items-center gap-2 ${
+                  danger ? 'bg-red-600 hover:bg-red-700' : 'bg-indigo-600 hover:bg-indigo-700'
+                }`}
+              >
+                {busy && <Spinner className="w-4 h-4 !border-white/40 !border-t-white" />}
+                {dialog.confirmLabel || 'Confirm'}
+              </button>
+            </div>
+          </motion.div>
+        </motion.div>
+      )}
+    </AnimatePresence>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Login                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function LoginScreen({ onLogin }) {
+  const [password, setPassword] = useState('');
+
+  const submit = async (e) => {
+    e.preventDefault();
+    const res = await fetch('/api/admin/auth', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ password }),
+    });
+    if (res.ok) {
+      onLogin();
+      toast.success('Welcome back');
+    } else {
+      toast.error(res.status === 429 ? 'Too many attempts' : 'Incorrect access code');
+    }
+  };
+
+  return (
+    <div className="min-h-screen grid lg:grid-cols-2 bg-white">
+      {/* Brand side */}
+      <div className="hidden lg:flex flex-col justify-between p-12 bg-gradient-to-br from-indigo-600 via-indigo-700 to-violet-800 text-white relative overflow-hidden">
+        <div className="absolute -top-24 -right-24 w-96 h-96 rounded-full bg-white/10 blur-3xl" />
+        <div className="absolute -bottom-32 -left-24 w-96 h-96 rounded-full bg-violet-400/20 blur-3xl" />
+        <div className="relative flex items-center gap-3">
+          <div className="w-10 h-10 rounded-xl bg-white/15 flex items-center justify-center">
+            <Shield size={20} />
+          </div>
+          <span className="font-semibold text-lg">Admin Console</span>
+        </div>
+        <div className="relative max-w-md">
+          <h2 className="text-4xl font-bold leading-tight">Everything about your platform, in one place.</h2>
+          <p className="text-indigo-100 mt-4 leading-relaxed">
+            Manage users, review upgrade payments and keep your data tidy with a clean, fast dashboard.
+          </p>
+        </div>
+        <p className="relative text-sm text-indigo-200">Restricted area · Authorized staff only</p>
+      </div>
+
+      {/* Form side */}
+      <div className="flex items-center justify-center p-6 sm:p-12">
+        <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} className="w-full max-w-sm">
+          <div className="lg:hidden w-12 h-12 rounded-xl bg-indigo-600 text-white flex items-center justify-center mb-6">
+            <Shield size={22} />
+          </div>
+          <h1 className="text-2xl font-bold text-slate-900">Sign in to Admin</h1>
+          <p className="text-slate-500 mt-1.5 text-sm">Enter your access code to continue.</p>
+
+          <form onSubmit={submit} className="mt-8 space-y-4">
+            <div>
+              <label className="block text-sm font-medium text-slate-700 mb-1.5">Access code</label>
+              <input
+                type="password"
+                value={password}
+                onChange={(e) => setPassword(e.target.value)}
+                placeholder="••••••••"
+                autoFocus
+                className="w-full px-4 py-3 rounded-xl border border-slate-300 bg-white text-slate-900 placeholder:text-slate-400 focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition"
+              />
+            </div>
+            <button
+              type="submit"
+              className="w-full py-3 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white font-semibold shadow-sm active:scale-[0.99] transition"
+            >
+              Sign in
+            </button>
+          </form>
+
+          <div className="mt-8 text-center">
+            <Link href="/" className="text-sm text-slate-500 hover:text-indigo-600 transition">
+              ← Back to dashboard
+            </Link>
+          </div>
+        </motion.div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Overview                                                                  */
+/* -------------------------------------------------------------------------- */
+
+function StatCard({ label, value, icon: Icon, tint, delay }) {
+  return (
+    <motion.div initial={{ opacity: 0, y: 12 }} animate={{ opacity: 1, y: 0 }} transition={{ delay }}>
+      <Card className="p-5">
+        <div className="flex items-center justify-between">
+          <p className="text-sm font-medium text-slate-500">{label}</p>
+          <div className={`w-9 h-9 rounded-lg flex items-center justify-center ${tint}`}>
+            <Icon size={18} />
+          </div>
+        </div>
+        <p className="mt-3 text-3xl font-bold text-slate-900 tracking-tight tabular-nums">
+          {(value ?? 0).toLocaleString()}
+        </p>
+      </Card>
+    </motion.div>
+  );
+}
+
+function OverviewTab({ stats, pendingCount, goTo }) {
+  const users = stats?.users || [];
+  const totalUsers = stats?.totalUsers || 0;
+  const proCount = users.filter((u) => u.plan === 'pro').length;
+  const freeCount = Math.max(totalUsers - proCount, 0);
+  const proPct = totalUsers > 0 ? Math.round((proCount / totalUsers) * 100) : 0;
+  const avgOrders = totalUsers > 0 ? ((stats?.totalOrders || 0) / totalUsers).toFixed(1) : '0.0';
+  const popular = stats?.popularForms || [];
+
+  return (
+    <div className="space-y-6">
+      {pendingCount > 0 && (
+        <button
+          onClick={() => goTo('upgrades')}
+          className="w-full flex items-center gap-3 p-4 rounded-2xl bg-amber-50 border border-amber-200 text-left hover:bg-amber-100/70 transition"
+        >
+          <div className="w-9 h-9 rounded-lg bg-amber-100 text-amber-700 flex items-center justify-center">
+            <Zap size={18} />
+          </div>
+          <div className="flex-1">
+            <p className="text-sm font-semibold text-amber-900">
+              {pendingCount} upgrade request{pendingCount > 1 ? 's' : ''} waiting for review
+            </p>
+            <p className="text-xs text-amber-700">Click to review payments</p>
+          </div>
+          <ArrowUpRight size={18} className="text-amber-700" />
+        </button>
+      )}
+
+      <div className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-4">
+        <StatCard label="Total users" value={stats?.totalUsers} icon={Users} tint="bg-blue-50 text-blue-600" delay={0} />
+        <StatCard label="Forms" value={stats?.totalForms} icon={FileText} tint="bg-indigo-50 text-indigo-600" delay={0.05} />
+        <StatCard label="Orders" value={stats?.totalOrders} icon={ShoppingCart} tint="bg-emerald-50 text-emerald-600" delay={0.1} />
+        <StatCard label="Pro members" value={proCount} icon={Crown} tint="bg-amber-50 text-amber-600" delay={0.15} />
+      </div>
+
+      <div className="grid lg:grid-cols-3 gap-6">
+        {/* Top forms */}
+        <Card className="lg:col-span-2">
+          <div className="px-6 py-5 border-b border-slate-100 flex items-center justify-between">
+            <div>
+              <h3 className="font-semibold text-slate-900">Top performing forms</h3>
+              <p className="text-sm text-slate-500">Ranked by number of orders</p>
+            </div>
+            <TrendingUp size={18} className="text-slate-300" />
+          </div>
+          {popular.length === 0 ? (
+            <EmptyState icon={FileText} title="No data yet" text="Popular forms will appear here once orders start coming in." />
+          ) : (
+            <ul className="divide-y divide-slate-100">
+              {popular.map((form, i) => (
+                <li key={i} className="flex items-center gap-4 px-6 py-4 hover:bg-slate-50/60 transition">
+                  <div className="w-8 h-8 rounded-lg bg-slate-100 text-slate-600 text-sm font-semibold flex items-center justify-center">
+                    {i + 1}
+                  </div>
+                  <div className="flex-1 min-w-0">
+                    <p className="font-medium text-slate-900 truncate">{form.title}</p>
+                    <p className="text-xs text-slate-500 truncate">by {form.ownerName || 'Unknown'}</p>
+                  </div>
+                  <div className="flex gap-6 text-right">
+                    <div>
+                      <p className="text-[11px] text-slate-400">Orders</p>
+                      <p className="text-sm font-semibold text-emerald-600 tabular-nums">{form.orderCount}</p>
+                    </div>
+                    <div>
+                      <p className="text-[11px] text-slate-400">Views</p>
+                      <p className="text-sm font-semibold text-slate-700 tabular-nums">{form.views || 0}</p>
+                    </div>
+                  </div>
+                </li>
+              ))}
+            </ul>
+          )}
+        </Card>
+
+        {/* Side column */}
+        <div className="space-y-6">
+          <Card className="p-6 bg-gradient-to-br from-indigo-600 to-violet-700 border-transparent text-white">
+            <p className="text-sm text-indigo-100">Average orders per user</p>
+            <p className="text-4xl font-bold mt-2 tabular-nums">{avgOrders}</p>
+            <p className="text-xs text-indigo-200 mt-3">Across all registered accounts</p>
+          </Card>
+
+          <Card className="p-6">
+            <div className="flex items-center justify-between mb-4">
+              <h3 className="font-semibold text-slate-900">Plan distribution</h3>
+              <span className="text-xs font-semibold text-indigo-600">{proPct}% Pro</span>
+            </div>
+            <div className="h-2.5 rounded-full bg-slate-100 overflow-hidden">
+              <motion.div
+                initial={{ width: 0 }}
+                animate={{ width: `${proPct}%` }}
+                className="h-full bg-indigo-600 rounded-full"
+              />
+            </div>
+            <div className="mt-5 space-y-3 text-sm">
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-indigo-600" /> Pro
+                </span>
+                <span className="font-semibold text-slate-900 tabular-nums">{proCount}</span>
+              </div>
+              <div className="flex items-center justify-between">
+                <span className="flex items-center gap-2 text-slate-600">
+                  <span className="w-2.5 h-2.5 rounded-full bg-slate-200" /> Free
+                </span>
+                <span className="font-semibold text-slate-900 tabular-nums">{freeCount}</span>
+              </div>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Users                                                                     */
+/* -------------------------------------------------------------------------- */
+
+function UsersTab({ stats, search, setSearch, updating, onTogglePlan }) {
+  const [planFilter, setPlanFilter] = useState('all');
+  const [expanded, setExpanded] = useState(null);
+
+  const users = useMemo(() => {
+    const q = search.toLowerCase();
+    return (stats?.users || []).filter((u) => {
+      const matchesSearch =
+        (u.name || '').toLowerCase().includes(q) ||
+        (u.email || '').toLowerCase().includes(q) ||
+        (u.shopName || '').toLowerCase().includes(q);
+      const matchesPlan = planFilter === 'all' || (planFilter === 'pro' ? u.plan === 'pro' : u.plan !== 'pro');
+      return matchesSearch && matchesPlan;
+    });
+  }, [stats, search, planFilter]);
+
+  return (
+    <Card className="overflow-hidden">
+      {/* Toolbar */}
+      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div className="relative w-full sm:max-w-xs">
+          <Search size={16} className="absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400" />
+          <input
+            value={search}
+            onChange={(e) => setSearch(e.target.value)}
+            placeholder="Search name, email or shop…"
+            className="w-full pl-10 pr-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-4 focus:ring-indigo-100 focus:border-indigo-500 transition"
+          />
+        </div>
+        <div className="flex items-center gap-3">
+          <div className="flex p-1 bg-slate-100 rounded-xl">
+            {[
+              { id: 'all', label: 'All' },
+              { id: 'pro', label: 'Pro' },
+              { id: 'free', label: 'Free' },
+            ].map((f) => (
+              <button
+                key={f.id}
+                onClick={() => setPlanFilter(f.id)}
+                className={`px-3.5 py-1.5 rounded-lg text-sm font-medium transition ${
+                  planFilter === f.id ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
+                }`}
+              >
+                {f.label}
+              </button>
+            ))}
+          </div>
+          <span className="text-sm text-slate-500 whitespace-nowrap">{users.length} users</span>
+        </div>
+      </div>
+
+      {users.length === 0 ? (
+        <EmptyState icon={Users} title="No users found" text="Try a different search term or filter." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full text-left min-w-[720px]">
+            <thead>
+              <tr className="bg-slate-50 text-xs font-semibold text-slate-500 uppercase tracking-wide">
+                <th className="px-6 py-3">User</th>
+                <th className="px-4 py-3">Plan</th>
+                <th className="px-4 py-3">Forms</th>
+                <th className="px-4 py-3">Orders</th>
+                <th className="px-6 py-3 text-right">Actions</th>
+              </tr>
+            </thead>
+            <tbody className="divide-y divide-slate-100">
+              {users.map((user) => {
+                const isOpen = expanded === user._id;
+                const remaining = user.plan === 'pro' ? getTimeRemaining(user.planExpiresAt) : null;
+                const isPro = user.plan === 'pro';
+
+                return (
+                  <Fragment key={user._id}>
+                    <tr className={`transition ${isOpen ? 'bg-slate-50/70' : 'hover:bg-slate-50/50'}`}>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center gap-3">
+                          <Avatar name={user.name} />
+                          <div className="min-w-0">
+                            <p className="font-medium text-slate-900 truncate">{user.name || 'Unnamed'}</p>
+                            <p className="text-sm text-slate-500 truncate">{user.email}</p>
+                          </div>
+                        </div>
+                      </td>
+                      <td className="px-4 py-4">
+                        <div className="flex flex-col items-start gap-1">
+                          <PlanBadge plan={user.plan} />
+                          {remaining && (
+                            <span className={`text-xs flex items-center gap-1 ${remaining.expired ? 'text-red-500' : 'text-slate-500'}`}>
+                              <Clock size={11} /> {remaining.text}
+                            </span>
+                          )}
+                        </div>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-slate-700 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5"><FileText size={14} className="text-slate-400" />{user.formCount ?? 0}</span>
+                      </td>
+                      <td className="px-4 py-4 text-sm text-slate-700 tabular-nums">
+                        <span className="inline-flex items-center gap-1.5"><ShoppingCart size={14} className="text-slate-400" />{user.totalOrders || 0}</span>
+                      </td>
+                      <td className="px-6 py-4">
+                        <div className="flex items-center justify-end gap-2">
+                          <button
+                            onClick={() => onTogglePlan(user)}
+                            disabled={updating === user._id}
+                            className={`px-3.5 py-2 rounded-lg text-sm font-semibold transition disabled:opacity-60 ${
+                              isPro
+                                ? 'text-red-600 bg-red-50 hover:bg-red-100'
+                                : 'text-white bg-indigo-600 hover:bg-indigo-700'
+                            }`}
+                          >
+                            {updating === user._id ? 'Updating…' : isPro ? 'Revoke Pro' : 'Grant Pro'}
+                          </button>
+                          <button
+                            onClick={() => setExpanded(isOpen ? null : user._id)}
+                            aria-label="Toggle details"
+                            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition"
+                          >
+                            <ChevronDown size={18} className={`transition-transform ${isOpen ? 'rotate-180' : ''}`} />
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+
+                    {isOpen && (
+                      <tr className="bg-slate-50/70">
+                        <td colSpan={5} className="px-6 pb-6 pt-2">
+                          <div className="grid lg:grid-cols-3 gap-6">
+                            <div className="space-y-3">
+                              <h5 className="text-xs font-semibold text-slate-500 uppercase tracking-wide">Account details</h5>
+                              <div className="bg-white border border-slate-200 rounded-xl divide-y divide-slate-100 text-sm">
+                                {user.shopName && (
+                                  <div className="flex justify-between gap-4 px-4 py-3">
+                                    <span className="text-slate-500">Shop</span>
+                                    <span className="font-medium text-slate-900 truncate">{user.shopName}</span>
+                                  </div>
+                                )}
+                                <div className="flex justify-between gap-4 px-4 py-3">
+                                  <span className="text-slate-500">Joined</span>
+                                  <span className="font-medium text-slate-900">{fmtDate(user.createdAt)}</span>
+                                </div>
+                                {isPro && user.planExpiresAt && (
+                                  <div className="flex justify-between gap-4 px-4 py-3">
+                                    <span className="text-slate-500">Pro expires</span>
+                                    <span className="font-medium text-slate-900">{fmtDate(user.planExpiresAt)}</span>
+                                  </div>
+                                )}
+                                <div className="flex items-center justify-between gap-4 px-4 py-3">
+                                  <span className="text-slate-500">User ID</span>
+                                  <button
+                                    onClick={() => copyText(user._id)}
+                                    className="flex items-center gap-1.5 font-mono text-xs text-indigo-600 hover:text-indigo-800 truncate"
+                                    title="Copy ID"
+                                  >
+                                    <span className="truncate max-w-[120px]">{user._id}</span>
+                                    <Copy size={12} />
+                                  </button>
+                                </div>
+                              </div>
+                            </div>
+
+                            <div className="lg:col-span-2">
+                              <h5 className="text-xs font-semibold text-slate-500 uppercase tracking-wide mb-3">
+                                Forms ({user.forms?.length || 0})
+                              </h5>
+                              {user.forms?.length > 0 ? (
+                                <div className="grid sm:grid-cols-2 gap-3">
+                                  {user.forms.map((form) => (
+                                    <div key={form.id} className="bg-white border border-slate-200 rounded-xl p-4">
+                                      <p className="font-medium text-slate-900 truncate">{form.title}</p>
+                                      <div className="flex items-center gap-4 mt-2 text-xs text-slate-500">
+                                        <span className="flex items-center gap-1.5"><Eye size={13} /> {form.views} views</span>
+                                        <span className="flex items-center gap-1.5"><Package size={13} /> {form.orders} orders</span>
+                                      </div>
+                                    </div>
+                                  ))}
+                                </div>
+                              ) : (
+                                <div className="bg-white border border-dashed border-slate-300 rounded-xl py-8 text-center text-sm text-slate-500">
+                                  This user has no forms yet.
+                                </div>
+                              )}
+                            </div>
+                          </div>
+                        </td>
+                      </tr>
+                    )}
+                  </Fragment>
+                );
+              })}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Upgrade requests                                                          */
+/* -------------------------------------------------------------------------- */
+
+function InfoChip({ icon: Icon, label, value, mono = true, accent = 'text-slate-900' }) {
+  return (
+    <button
+      onClick={() => value && copyText(value)}
+      title="Click to copy"
+      className="group text-left p-3 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-white transition min-w-0"
+    >
+      <div className="flex items-center justify-between text-[11px] font-medium text-slate-500 mb-1">
+        <span className="flex items-center gap-1.5"><Icon size={12} /> {label}</span>
+        <Copy size={11} className="opacity-0 group-hover:opacity-100 transition" />
+      </div>
+      <p className={`text-sm font-semibold truncate ${mono ? 'font-mono' : ''} ${accent}`}>{value || '—'}</p>
+    </button>
+  );
+}
+
+function UpgradeRequestsTab({ onRefresh, askConfirm }) {
   const [requests, setRequests] = useState([]);
   const [loading, setLoading] = useState(true);
   const [processing, setProcessing] = useState(null);
   const [filter, setFilter] = useState('pending');
 
-  useEffect(() => {
-    fetchRequests();
-  }, [filter]);
-
-  const fetchRequests = async () => {
+  const fetchRequests = useCallback(async () => {
     setLoading(true);
     try {
-      const res = await fetch(`/api/admin/upgrade-requests?status=${filter}`, {
-        headers: { 'x-admin-password': 'tahmid' }
-      });
+      const res = await fetch(`/api/admin/upgrade-requests?status=${filter}`);
       const data = await res.json();
       setRequests(data.requests || []);
     } catch (error) {
-      toast.error('Failed to intercept requests');
+      toast.error('Failed to load requests');
     } finally {
       setLoading(false);
     }
-  };
+  }, [filter]);
 
-  const handleProcess = async (requestId, action, adminNote = '') => {
-    if (!confirm(`Finalize ${action.toUpperCase()} Action?`)) return;
+  useEffect(() => {
+    fetchRequests();
+  }, [fetchRequests]);
 
+  const processRequest = async (requestId, action, adminNote = '') => {
     setProcessing(requestId);
     try {
       const res = await fetch('/api/admin/upgrade-requests', {
         method: 'POST',
-        headers: { 
-          'Content-Type': 'application/json',
-          'x-admin-password': 'tahmid'
-        },
-        body: JSON.stringify({ requestId, action, adminNote })
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ requestId, action, adminNote }),
       });
 
       if (res.ok) {
-        toast.success(`Request ${action}d successfully`);
+        toast.success(action === 'approve' ? 'Request approved' : 'Request rejected');
         fetchRequests();
         onRefresh();
       } else {
-        toast.error('Authorization failed');
+        toast.error('Action failed');
       }
     } catch (error) {
-      toast.error('Protocol Error');
+      toast.error('Network error');
     } finally {
       setProcessing(null);
     }
   };
 
+  const handleProcess = (request, action) => {
+    const approve = action === 'approve';
+    askConfirm({
+      title: approve ? 'Approve this upgrade?' : 'Reject this request?',
+      description: `${request.userId?.name || 'This user'} ${
+        approve ? 'will be upgraded to Pro.' : 'will not be upgraded.'
+      } Check the transaction ID before you continue.`,
+      confirmLabel: approve ? 'Approve' : 'Reject',
+      tone: approve ? 'primary' : 'danger',
+      onConfirm: () => processRequest(request._id, action),
+    });
+  };
+
   return (
-    <div className="bg-white border border-slate-200 rounded-[2.5rem] overflow-hidden shadow-sm">
-      <div className="p-10 border-b border-slate-100 bg-slate-50/50 flex flex-col md:flex-row gap-8 justify-between items-center">
-        <div>
-           <h3 className="text-2xl font-black text-slate-900 tracking-tight">Financial Pipeline</h3>
-           <p className="text-xs font-black text-slate-400 mt-1 uppercase tracking-widest">Incoming Subscription Authorizations</p>
-        </div>
-        
-        <div className="flex gap-2 p-1.5 bg-white rounded-2xl border border-slate-200 shadow-sm">
-          {['all', 'pending', 'approved', 'rejected'].map(status => (
+    <Card className="overflow-hidden">
+      <div className="p-4 sm:p-5 border-b border-slate-100 flex flex-col sm:flex-row gap-3 sm:items-center sm:justify-between">
+        <div className="flex p-1 bg-slate-100 rounded-xl self-start">
+          {['pending', 'approved', 'rejected', 'all'].map((status) => (
             <button
               key={status}
               onClick={() => setFilter(status)}
-              className={`px-5 py-2.5 rounded-xl text-[10px] font-black uppercase tracking-widest transition-all ${
-                filter === status
-                  ? 'bg-indigo-600 text-white shadow-md'
-                  : 'text-slate-400 hover:text-slate-700 hover:bg-slate-50'
+              className={`px-3.5 py-1.5 rounded-lg text-sm font-medium capitalize transition ${
+                filter === status ? 'bg-white text-slate-900 shadow-sm' : 'text-slate-500 hover:text-slate-800'
               }`}
             >
               {status}
             </button>
           ))}
         </div>
+        <button
+          onClick={fetchRequests}
+          className="self-start sm:self-auto inline-flex items-center gap-2 px-3 py-2 rounded-lg text-sm text-slate-600 hover:bg-slate-100 transition"
+        >
+          <RefreshCw size={15} className={loading ? 'animate-spin' : ''} /> Refresh
+        </button>
       </div>
 
       {loading ? (
-        <div className="p-24 text-center">
-          <div className="w-12 h-12 border-4 border-slate-100 border-t-indigo-600 rounded-full animate-spin mx-auto"></div>
-        </div>
+        <div className="py-20 flex justify-center"><Spinner className="w-8 h-8" /></div>
       ) : requests.length === 0 ? (
-        <div className="p-24 text-center">
-            <div className="w-20 h-20 bg-slate-50 border border-slate-100 rounded-3xl flex items-center justify-center mx-auto mb-6 text-slate-300">
-               <Zap size={32} />
-            </div>
-            <p className="text-slate-400 font-bold uppercase text-[10px] tracking-widest">No active requests logged in this sector</p>
-        </div>
+        <EmptyState
+          icon={Inbox}
+          title={filter === 'pending' ? 'All caught up' : 'No requests found'}
+          text={filter === 'pending' ? 'There are no pending upgrade requests right now.' : 'Nothing to show for this filter.'}
+        />
       ) : (
-        <div className="divide-y divide-slate-100">
+        <ul className="divide-y divide-slate-100">
           {requests.map((request, idx) => (
-            <motion.div 
-              key={request._id} 
-              initial={{ opacity: 0, x: -20 }}
-              animate={{ opacity: 1, x: 0 }}
-              transition={{ delay: idx * 0.05 }}
-              className="p-10 hover:bg-slate-50/30 transition-all group"
+            <motion.li
+              key={request._id}
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ delay: Math.min(idx, 8) * 0.03 }}
+              className="p-5 sm:p-6"
             >
-              <div className="flex flex-col lg:flex-row items-start lg:items-center justify-between gap-10">
-                <div className="flex-1 space-y-6">
-                  <div className="flex items-center gap-4">
-                      <div className="h-10 w-1 bg-indigo-600 rounded-full shadow-[0_0_10px_rgba(79,70,229,0.5)]"></div>
-                      <div>
-                         <div className="font-black text-xl text-slate-900 group-hover:text-indigo-600 transition-colors">{request.userId?.name || 'External Operator'}</div>
-                         <div className="text-xs font-bold text-slate-500 tracking-tight">{request.userId?.email}</div>
-                      </div>
-                      <StatusBadge status={request.status} />
-                  </div>
-                  
-                  <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
-                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative overflow-hidden group/box hover:bg-white hover:border-indigo-100 transition-all">
-                      <div className="text-[9px] text-slate-400 font-black uppercase mb-1 tracking-widest">Communication</div>
-                      <div className="font-mono font-bold text-xs text-slate-900 relative z-10">{request.phone}</div>
-                      <Smartphone size={40} className="absolute right-[-10%] bottom-[-10%] opacity-[0.03] text-indigo-600" />
+              <div className="flex flex-col xl:flex-row gap-5 xl:items-center">
+                <div className="flex-1 min-w-0 space-y-4">
+                  <div className="flex flex-wrap items-center gap-3">
+                    <Avatar name={request.userId?.name} />
+                    <div className="min-w-0">
+                      <p className="font-semibold text-slate-900 truncate">{request.userId?.name || 'Unknown user'}</p>
+                      <p className="text-sm text-slate-500 truncate">{request.userId?.email}</p>
                     </div>
-                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative overflow-hidden group/box hover:bg-white hover:border-indigo-100 transition-all">
-                      <div className="text-[9px] text-slate-400 font-black uppercase mb-1 tracking-widest">Ref Code</div>
-                      <div className="font-mono font-bold text-xs text-indigo-600 relative z-10">{request.refCode}</div>
-                      <Filter size={40} className="absolute right-[-10%] bottom-[-10%] opacity-[0.03] text-indigo-600" />
-                    </div>
-                    <div className="p-4 bg-slate-50 border border-slate-200 rounded-2xl relative overflow-hidden lg:col-span-2 group/box hover:bg-white hover:border-emerald-100 transition-all">
-                       <div className="text-[9px] text-slate-400 font-black uppercase mb-1 tracking-widest">Transaction Hash</div>
-                       <div className="font-mono font-bold text-xs text-emerald-600 relative z-10">{request.trxId}</div>
-                       <CreditCard size={40} className="absolute right-[-10%] bottom-[-10%] opacity-[0.03] text-emerald-600" />
-                    </div>
+                    <StatusBadge status={request.status} />
                   </div>
 
-                  <div className="flex items-center gap-6 text-[10px] font-black text-slate-400 uppercase tracking-widest">
-                     <div className="flex items-center gap-2">
-                        <Clock size={12} className="text-slate-300" /> {new Date(request.createdAt).toLocaleString()}
-                     </div>
-                     {request.isFirstUpgrade && (
-                       <div className="flex items-center gap-2 text-amber-500 font-black">
-                          <Sparkles size={12} /> Introductory Plan (৳{request.amount})
-                       </div>
-                     )}
+                  <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <InfoChip icon={Smartphone} label="Phone" value={request.phone} />
+                    <InfoChip icon={Hash} label="Ref code" value={request.refCode} accent="text-indigo-600" />
+                    <InfoChip icon={CreditCard} label="Transaction ID" value={request.trxId} accent="text-emerald-600" />
+                  </div>
+
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-1 text-xs text-slate-500">
+                    <span className="flex items-center gap-1.5"><Clock size={12} /> {fmtDateTime(request.createdAt)}</span>
+                    {request.isFirstUpgrade && (
+                      <span className="flex items-center gap-1.5 text-amber-600 font-medium">
+                        <Sparkles size={12} /> Introductory plan (৳{request.amount})
+                      </span>
+                    )}
                   </div>
                 </div>
 
                 {request.status === 'pending' && (
-                  <div className="flex gap-3 w-full lg:w-48">
+                  <div className="flex gap-2 xl:w-60">
                     <button
-                      onClick={() => handleProcess(request._id, 'approve')}
+                      onClick={() => handleProcess(request, 'approve')}
                       disabled={processing === request._id}
-                      className="flex-1 py-4 bg-indigo-600 hover:bg-indigo-700 text-white rounded-2xl text-[11px] font-black uppercase tracking-widest transition-all shadow-lg shadow-indigo-100 active:scale-[0.98] disabled:opacity-50"
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-indigo-600 hover:bg-indigo-700 text-white text-sm font-semibold transition disabled:opacity-50"
                     >
-                      Authorize
+                      <CheckCircle2 size={16} /> Approve
                     </button>
                     <button
-                      onClick={() => handleProcess(request._id, 'reject')}
+                      onClick={() => handleProcess(request, 'reject')}
                       disabled={processing === request._id}
-                      className="p-4 bg-white hover:bg-red-50 text-red-500 border border-slate-200 hover:border-red-100 rounded-2xl transition-all active:scale-[0.98] disabled:opacity-50"
+                      className="flex-1 inline-flex items-center justify-center gap-2 px-4 py-2.5 rounded-xl bg-white border border-slate-200 text-red-600 hover:bg-red-50 hover:border-red-200 text-sm font-semibold transition disabled:opacity-50"
                     >
-                      <XCircle size={20} />
+                      <XCircle size={16} /> Reject
                     </button>
                   </div>
                 )}
               </div>
-            </motion.div>
+            </motion.li>
           ))}
-        </div>
+        </ul>
       )}
+    </Card>
+  );
+}
+
+/* -------------------------------------------------------------------------- */
+/*  Maintenance                                                               */
+/* -------------------------------------------------------------------------- */
+
+function MaintenanceTab({ busy, onCleanup }) {
+  return (
+    <div className="max-w-2xl">
+      <Card className="p-6">
+        <div className="flex items-start gap-4">
+          <div className="w-11 h-11 shrink-0 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+            <Trash2 size={20} />
+          </div>
+          <div className="flex-1">
+            <h3 className="font-semibold text-slate-900">Clean up upgrade requests</h3>
+            <p className="text-sm text-slate-500 mt-1 leading-relaxed">
+              Removes duplicate and old upgrade requests and keeps only the most recent processed ones. This cannot be undone.
+            </p>
+            <button
+              onClick={onCleanup}
+              disabled={busy}
+              className="mt-4 inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-slate-900 hover:bg-slate-800 text-white text-sm font-semibold transition disabled:opacity-60"
+            >
+              {busy ? <Spinner className="w-4 h-4 !border-white/40 !border-t-white" /> : <Trash2 size={16} />}
+              Run cleanup
+            </button>
+          </div>
+        </div>
+      </Card>
     </div>
   );
 }
 
-function StatusBadge({ status }) {
-  const styles = {
-    pending: 'bg-amber-50 text-amber-600 border-amber-100',
-    approved: 'bg-emerald-50 text-emerald-600 border-emerald-100',
-    rejected: 'bg-red-50 text-red-600 border-red-100'
+/* -------------------------------------------------------------------------- */
+/*  Page shell                                                                */
+/* -------------------------------------------------------------------------- */
+
+export default function AdminPage() {
+  const [stats, setStats] = useState(null);
+  const [loading, setLoading] = useState(false);
+  const [checkingAuth, setCheckingAuth] = useState(true);
+  const [search, setSearch] = useState('');
+  const [updating, setUpdating] = useState(null);
+  const [activeTab, setActiveTab] = useState('overview');
+  const [isAdminAuthenticated, setIsAdminAuthenticated] = useState(false);
+  const [pendingCount, setPendingCount] = useState(0);
+  const [mobileNav, setMobileNav] = useState(false);
+  const [dialog, setDialog] = useState(null);
+  const [cleaning, setCleaning] = useState(false);
+
+  const askConfirm = useCallback((d) => setDialog(d), []);
+  const closeDialog = useCallback(() => setDialog(null), []);
+
+  useEffect(() => {
+    fetch('/api/admin/auth')
+      .then((res) => setIsAdminAuthenticated(res.ok))
+      .finally(() => setCheckingAuth(false));
+  }, []);
+
+  const fetchStats = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await fetch('/api/admin/stats');
+      if (!res.ok) throw new Error('Failed to fetch');
+      setStats(await res.json());
+    } catch (error) {
+      toast.error('Failed to load system metrics');
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  const fetchPendingCount = useCallback(async () => {
+    try {
+      const res = await fetch('/api/admin/upgrade-requests?status=pending');
+      const data = await res.json();
+      setPendingCount((data.requests || []).length);
+    } catch {
+      /* badge is optional */
+    }
+  }, []);
+
+  const refreshAll = useCallback(() => {
+    fetchStats();
+    fetchPendingCount();
+  }, [fetchStats, fetchPendingCount]);
+
+  useEffect(() => {
+    if (isAdminAuthenticated) refreshAll();
+  }, [isAdminAuthenticated, refreshAll]);
+
+  const updatePlan = async (userId, newPlan) => {
+    setUpdating(userId);
+    try {
+      const res = await fetch('/api/admin/update-user', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ userId, plan: newPlan }),
+      });
+      if (res.ok) {
+        toast.success('Plan updated');
+        fetchStats();
+      } else {
+        toast.error('Update failed');
+      }
+    } catch (e) {
+      toast.error('Network error during update');
+    } finally {
+      setUpdating(null);
+    }
   };
 
-  const icons = {
-    pending: Clock,
-    approved: CheckCircle2,
-    rejected: XCircle
+  const handleTogglePlan = (user) => {
+    const newPlan = user.plan === 'pro' ? 'free' : 'pro';
+    askConfirm({
+      title: newPlan === 'pro' ? 'Grant Pro access?' : 'Revoke Pro access?',
+      description: `Switch ${user.name || 'this user'} to the ${newPlan.toUpperCase()} plan.`,
+      confirmLabel: newPlan === 'pro' ? 'Grant Pro' : 'Revoke',
+      tone: newPlan === 'pro' ? 'primary' : 'danger',
+      onConfirm: () => updatePlan(user._id, newPlan),
+    });
   };
 
-  const Icon = icons[status] || Clock;
+  const runCleanup = async () => {
+    setCleaning(true);
+    try {
+      const res = await fetch('/api/admin/maintenance/cleanup-requests', {
+        method: 'POST',
+      });
+      if (res.ok) {
+        toast.success('Database cleanup completed');
+        refreshAll();
+      } else {
+        toast.error('Cleanup failed');
+      }
+    } catch (e) {
+      toast.error('Error during maintenance');
+    } finally {
+      setCleaning(false);
+    }
+  };
+
+  const handleCleanup = () =>
+    askConfirm({
+      title: 'Clean up upgrade requests?',
+      description:
+        'This will delete all duplicate and old upgrade requests, keeping only the most recent processed ones.',
+      confirmLabel: 'Run cleanup',
+      tone: 'danger',
+      onConfirm: runCleanup,
+    });
+
+  const logout = async () => {
+    await fetch('/api/admin/auth', { method: 'DELETE' }).catch(() => {});
+    setIsAdminAuthenticated(false);
+    setStats(null);
+  };
+
+  const goTo = (id) => {
+    setActiveTab(id);
+    setMobileNav(false);
+  };
+
+  /* ---- gates ---- */
+  if (checkingAuth) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-slate-50">
+        <Spinner className="w-8 h-8" />
+      </div>
+    );
+  }
+
+  if (!isAdminAuthenticated) {
+    return <LoginScreen onLogin={() => setIsAdminAuthenticated(true)} />;
+  }
+
+  const meta = PAGE_META[activeTab];
+
+  const sidebar = (
+    <div className="h-full flex flex-col bg-white">
+      <div className="h-16 px-5 flex items-center gap-3 border-b border-slate-100">
+        <div className="w-9 h-9 rounded-xl bg-indigo-600 text-white flex items-center justify-center">
+          <Shield size={18} />
+        </div>
+        <div className="leading-tight">
+          <p className="font-semibold text-slate-900">Admin Console</p>
+          <p className="text-xs text-slate-500">Control center</p>
+        </div>
+      </div>
+
+      <nav className="flex-1 p-3 space-y-1">
+        {NAV.map((item) => {
+          const active = activeTab === item.id;
+          return (
+            <button
+              key={item.id}
+              onClick={() => goTo(item.id)}
+              className={`w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium transition ${
+                active ? 'bg-indigo-50 text-indigo-700' : 'text-slate-600 hover:bg-slate-100 hover:text-slate-900'
+              }`}
+            >
+              <item.icon size={18} className={active ? 'text-indigo-600' : 'text-slate-400'} />
+              <span className="flex-1 text-left">{item.label}</span>
+              {item.id === 'upgrades' && pendingCount > 0 && (
+                <span className="min-w-[22px] h-[22px] px-1.5 rounded-full bg-amber-500 text-white text-xs font-semibold flex items-center justify-center">
+                  {pendingCount}
+                </span>
+              )}
+            </button>
+          );
+        })}
+      </nav>
+
+      <div className="p-3 border-t border-slate-100 space-y-1">
+        <Link
+          href="/"
+          className="flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-slate-100 transition"
+        >
+          <ArrowUpRight size={18} className="text-slate-400" /> Back to app
+        </Link>
+        <button
+          onClick={logout}
+          className="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-medium text-slate-600 hover:bg-red-50 hover:text-red-600 transition"
+        >
+          <LogOut size={18} className="text-slate-400" /> Sign out
+        </button>
+      </div>
+    </div>
+  );
 
   return (
-    <span className={`flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-[9px] font-black uppercase tracking-widest border ${styles[status]}`}>
-      <Icon className="w-3 h-3" />
-      {status}
-    </span>
+    <div className="min-h-screen bg-slate-50 text-slate-900 selection:bg-indigo-100">
+      {/* Desktop sidebar */}
+      <aside className="hidden lg:block fixed inset-y-0 left-0 w-64 border-r border-slate-200 z-30">{sidebar}</aside>
+
+      {/* Mobile drawer */}
+      <AnimatePresence>
+        {mobileNav && (
+          <>
+            <motion.div
+              className="lg:hidden fixed inset-0 z-40 bg-slate-900/40"
+              initial={{ opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={{ opacity: 0 }}
+              onClick={() => setMobileNav(false)}
+            />
+            <motion.aside
+              className="lg:hidden fixed inset-y-0 left-0 w-72 z-50 shadow-2xl"
+              initial={{ x: '-100%' }}
+              animate={{ x: 0 }}
+              exit={{ x: '-100%' }}
+              transition={{ type: 'tween', duration: 0.2 }}
+            >
+              {sidebar}
+            </motion.aside>
+          </>
+        )}
+      </AnimatePresence>
+
+      <div className="lg:pl-64">
+        {/* Top bar */}
+        <header className="h-16 sticky top-0 z-20 bg-white/80 backdrop-blur border-b border-slate-200 px-4 sm:px-8 flex items-center gap-3">
+          <button
+            onClick={() => setMobileNav(true)}
+            className="lg:hidden p-2 -ml-2 rounded-lg text-slate-600 hover:bg-slate-100"
+            aria-label="Open menu"
+          >
+            <Menu size={20} />
+          </button>
+          <div className="flex-1 min-w-0">
+            <h1 className="text-lg font-semibold text-slate-900 truncate">{meta.title}</h1>
+          </div>
+          <span className="hidden sm:flex items-center gap-2 text-xs font-medium text-slate-500">
+            <span className="w-2 h-2 rounded-full bg-emerald-500" /> Operational
+          </span>
+          <button
+            onClick={refreshAll}
+            className="p-2 rounded-lg text-slate-500 hover:bg-slate-100 transition"
+            aria-label="Refresh data"
+            title="Refresh"
+          >
+            <RefreshCw size={18} className={loading ? 'animate-spin' : ''} />
+          </button>
+        </header>
+
+        <main className="p-4 sm:p-8 max-w-[1400px] mx-auto">
+          <p className="text-sm text-slate-500 mb-6">{meta.desc}</p>
+
+          {loading && !stats && activeTab !== 'upgrades' && activeTab !== 'maintenance' ? (
+            <div className="py-32 flex justify-center"><Spinner className="w-8 h-8" /></div>
+          ) : (
+            <>
+              {activeTab === 'overview' && <OverviewTab stats={stats} pendingCount={pendingCount} goTo={goTo} />}
+              {activeTab === 'users' && (
+                <UsersTab
+                  stats={stats}
+                  search={search}
+                  setSearch={setSearch}
+                  updating={updating}
+                  onTogglePlan={handleTogglePlan}
+                />
+              )}
+              {activeTab === 'upgrades' && <UpgradeRequestsTab onRefresh={refreshAll} askConfirm={askConfirm} />}
+              {activeTab === 'maintenance' && <MaintenanceTab busy={cleaning} onCleanup={handleCleanup} />}
+            </>
+          )}
+        </main>
+      </div>
+
+      <ConfirmDialog dialog={dialog} onClose={closeDialog} />
+    </div>
   );
 }

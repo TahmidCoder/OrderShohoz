@@ -42,7 +42,7 @@ export default function OrderLimitWarning({ isPro, currentOrders, limit = 50 }) 
           </div>
         </div>
         <Link 
-          href="/dashboard/upgrade"
+          href="/upgrade"
           className={`px-6 py-3 ${isAtLimit ? 'bg-red-600 hover:bg-red-700' : 'bg-orange-600 hover:bg-orange-700'} text-white font-black rounded-xl transition-all shadow-lg whitespace-nowrap`}
         >
           Upgrade to Pro

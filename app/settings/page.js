@@ -337,7 +337,7 @@ export default function StandaloneSettingsPage() {
                         color across your order forms.
                       </p>
                       <Link
-                        href="/dashboard/upgrade"
+                        href="/upgrade"
                         className="mt-5 inline-flex h-10 items-center rounded-md bg-slate-950 px-4 text-sm font-bold text-white"
                       >
                         View plans

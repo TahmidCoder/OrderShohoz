@@ -1,12 +1,13 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
+import { verifyOrderCapability } from '@/lib/orderCapability';
 
 export async function POST(req) {
   try {
-    const { orderId } = await req.json();
+    const { orderId, capability } = await req.json();
 
-    if (!orderId) {
+    if (!orderId || !verifyOrderCapability(orderId, capability)) {
       return NextResponse.json({ error: 'Order ID is required' }, { status: 400 });
     }
 

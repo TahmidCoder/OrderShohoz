@@ -38,8 +38,8 @@ export default function ProFeatureLock({
           </div>
           <p className="text-sm font-black text-slate-700 mb-2">🔒 Pro Feature</p>
           <p className="text-xs text-slate-500 mb-4 max-w-xs">{description}</p>
-          <a 
-            href="/dashboard/upgrade" 
+          <a
+            href="/upgrade"
             className="inline-block px-6 py-2.5 bg-gradient-to-r from-emerald-500 to-teal-500 text-white text-sm font-black rounded-xl hover:from-emerald-600 hover:to-teal-600 transition-all shadow-lg"
           >
             Upgrade to Pro

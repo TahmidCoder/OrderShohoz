@@ -830,7 +830,7 @@ function OrdersContent() {
             </div>
           </div>
           <button
-            onClick={() => (window.location.href = "/dashboard/upgrade")}
+            onClick={() => (window.location.href = "/upgrade")}
             className="shrink-0 rounded-md border border-slate-300 bg-white px-4 py-2.5 text-sm font-bold text-slate-800 transition hover:border-slate-950 whitespace-nowrap"
           >
             Upgrade Plan

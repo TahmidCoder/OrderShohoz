@@ -3,10 +3,8 @@ import { auth } from '@/lib/auth';
 import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 import Form from '@/models/Form';
-import FormStat from '@/models/FormStat';
 import User from '@/models/User';
 import mongoose from 'mongoose';
-import { canViewAnalytics, canViewCustomerInsights } from '@/lib/planRestrictions';
 
 export async function GET(req) {
   try {
@@ -18,11 +16,12 @@ export async function GET(req) {
     await dbConnect();
 
     const { searchParams } = new URL(req.url);
-    const formId = searchParams.get('formId');
+    const formIdParam = searchParams.get('formId');
     const { id: userIdStr } = session.user;
+    const userId = new mongoose.Types.ObjectId(userIdStr);
 
-    // Get user to check plan
-    const user = await User.findById(userIdStr);
+    // Subscription check
+    const user = await User.findById(userId).select('trialExpiresAt plan planExpiresAt').lean();
     const now = Date.now();
     const trialActive = Boolean(user?.trialExpiresAt && new Date(user.trialExpiresAt).getTime() > now);
     const paidActive = user?.plan === 'pro' && user?.planExpiresAt && new Date(user.planExpiresAt).getTime() > now;
@@ -31,20 +30,19 @@ export async function GET(req) {
     }
     const userPlan = trialActive || paidActive ? 'pro' : 'free';
 
-    // Filter by userId - cast to ObjectId for aggregation
-    const userId = new mongoose.Types.ObjectId(userIdStr);
-    let query = { userId };
-    
-    if (formId && formId !== 'all' && mongoose.Types.ObjectId.isValid(formId)) {
-      query.formId = new mongoose.Types.ObjectId(formId);
+    let selectedFormId = null;
+    if (formIdParam && formIdParam !== 'all') {
+      if (!mongoose.Types.ObjectId.isValid(formIdParam)) {
+        return NextResponse.json({ error: 'Form not found' }, { status: 404 });
+      }
+      selectedFormId = new mongoose.Types.ObjectId(formIdParam);
     }
 
+    const query = { userId };
+    if (selectedFormId) query.formId = selectedFormId;
+
     const BANGLADESH_OFFSET_MS = 6 * 60 * 60 * 1000;
-    const nowUtc = new Date();
-    const bangladeshNow = new Date(nowUtc.getTime() + BANGLADESH_OFFSET_MS);
-    const localDatePrefix = (date) =>
-      `${date.getUTCFullYear()}-${String(date.getUTCMonth() + 1).padStart(2, '0')}-${String(date.getUTCDate()).padStart(2, '0')}`;
-    const todayStr = localDatePrefix(bangladeshNow);
+    const bangladeshNow = new Date(Date.now() + BANGLADESH_OFFSET_MS);
     const todayStart = new Date(
       Date.UTC(bangladeshNow.getUTCFullYear(), bangladeshNow.getUTCMonth(), bangladeshNow.getUTCDate()) -
         BANGLADESH_OFFSET_MS
@@ -54,162 +52,183 @@ export async function GET(req) {
         BANGLADESH_OFFSET_MS
     );
     const chartStart = new Date(todayStart.getTime() - 29 * 24 * 60 * 60 * 1000);
+    const todayStr = [
+      bangladeshNow.getUTCFullYear(),
+      String(bangladeshNow.getUTCMonth() + 1).padStart(2, '0'),
+      String(bangladeshNow.getUTCDate()).padStart(2, '0'),
+    ].join('-');
 
-    // Fetch basic stats
-    const [
-      totalOrders,
-      pendingOrders,
-      confirmedOrders,
-      deliveredOrders,
-      revenueResult,
-      dailyOrders,
-      todayOrders,
-      todayRevenueResult,
-      todayStatusCounts,
-      recentOrders,
-      monthlyOrders,
-      monthRevenueResult,
-      cancelledOrders
-    ] = await Promise.all([
-      Order.countDocuments(query),
-      Order.countDocuments({ ...query, status: 'pending' }),
-      Order.countDocuments({ ...query, status: 'confirmed' }),
-      Order.countDocuments({ ...query, status: 'delivered' }),
-      Order.aggregate([
-        { $match: { ...query, status: 'delivered' } },
-        { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
-      ]),
-      Order.aggregate([
-        { 
-          $match: { 
-            ...query, 
-            createdAt: { $gte: chartStart }
-          } 
+    // One order aggregation replaces the individual counts/revenue queries.
+    const [orderStats] = await Order.aggregate([
+      { $match: query },
+      {
+        $facet: {
+          summary: [{
+            $group: {
+              _id: null,
+              total: { $sum: 1 },
+              pending: { $sum: { $cond: [{ $eq: ['$status', 'pending'] }, 1, 0] } },
+              confirmed: { $sum: { $cond: [{ $eq: ['$status', 'confirmed'] }, 1, 0] } },
+              delivered: { $sum: { $cond: [{ $eq: ['$status', 'delivered'] }, 1, 0] } },
+              revenue: {
+                $sum: {
+                  $cond: [
+                    { $eq: ['$status', 'delivered'] },
+                    { $add: [{ $ifNull: ['$totalAmount', 0] }, { $ifNull: ['$deliveryCharge', 0] }] },
+                    0,
+                  ],
+                },
+              },
+              monthlyOrders: { $sum: { $cond: [{ $gte: ['$createdAt', monthStart] }, 1, 0] } },
+              monthRevenue: {
+                $sum: {
+                  $cond: [
+                    { $and: [{ $eq: ['$status', 'delivered'] }, { $gte: ['$createdAt', monthStart] }] },
+                    { $add: [{ $ifNull: ['$totalAmount', 0] }, { $ifNull: ['$deliveryCharge', 0] }] },
+                    0,
+                  ],
+                },
+              },
+              cancelledOrders: {
+                $sum: { $cond: [{ $and: [{ $eq: ['$status', 'cancelled'] }, { $gte: ['$createdAt', monthStart] }] }, 1, 0] },
+              },
+            },
+          }],
+          today: [
+            { $match: { createdAt: { $gte: todayStart } } },
+            {
+              $group: {
+                _id: null,
+                orders: { $sum: 1 },
+                revenue: {
+                  $sum: {
+                    $cond: [
+                      { $eq: ['$status', 'delivered'] },
+                      { $add: [{ $ifNull: ['$totalAmount', 0] }, { $ifNull: ['$deliveryCharge', 0] }] },
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+          ],
+          daily: [
+            { $match: { createdAt: { $gte: chartStart } } },
+            {
+              $group: {
+                _id: { $dateToString: { format: '%Y-%m-%d', date: '$createdAt', timezone: '+06:00' } },
+                count: { $sum: 1 },
+                revenue: {
+                  $sum: {
+                    $cond: [
+                      { $eq: ['$status', 'delivered'] },
+                      { $add: [{ $ifNull: ['$totalAmount', 0] }, { $ifNull: ['$deliveryCharge', 0] }] },
+                      0,
+                    ],
+                  },
+                },
+              },
+            },
+            { $sort: { _id: 1 } },
+          ],
+          customers: [
+            { $group: { _id: { $toLower: { $ifNull: ['$customerData.email', '$customerData.phone'] } } } },
+            { $match: { _id: { $ne: null } } },
+            { $count: 'total' },
+          ],
         },
-        {
-          $group: {
-            _id: { $dateToString: { format: "%Y-%m-%d", date: "$createdAt", timezone: "+06:00" } },
-            count: { $sum: 1 },
-            revenue: { 
-              $sum: { 
-                $cond: [
-                  { $eq: ["$status", "delivered"] },
-                  { $add: ["$totalAmount", "$deliveryCharge"] },
-                  0
-                ]
-              }
-            }
-          }
-        },
-        { $sort: { _id: 1 } }
-      ]),
-      Order.countDocuments({ ...query, createdAt: { $gte: todayStart } }),
-      Order.aggregate([
-        { $match: { ...query, createdAt: { $gte: todayStart }, status: 'delivered' } },
-        { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
-      ]),
-      Order.aggregate([
-          { $match: { ...query, createdAt: { $gte: todayStart } } },
-          { $group: { _id: "$status", count: { $sum: 1 } } }
-      ]),
-      Order.find(query).sort({ createdAt: -1 }).limit(5).populate('formId', 'title'),
-      Order.countDocuments({ ...query, createdAt: { $gte: monthStart } }),
-      Order.aggregate([
-        { $match: { ...query, createdAt: { $gte: monthStart }, status: 'delivered' } },
-        { $group: { _id: null, total: { $sum: "$totalAmount" }, delivery: { $sum: "$deliveryCharge" } } }
-      ]),
-      Order.countDocuments({ ...query, status: 'cancelled', createdAt: { $gte: monthStart } })
+      },
     ]);
 
-    // Analytics data - ALWAYS TRACK, but only display if user has access
-    let views = 0;
-    let todayViews = 0;
-    let stockInfo = null;
-
-    if (formId && formId !== 'all') {
-      const selectedFormDoc = await Form.findById(formId);
-      views = selectedFormDoc?.views || 0;
-      
-      const dailyStat = await FormStat.findOne({ formId, date: todayStr });
-      todayViews = dailyStat?.views || 0;
-
-      stockInfo = {
-          initial: selectedFormDoc?.settings?.initialStock || selectedFormDoc?.settings?.stockLimit || 0,
-          current: selectedFormDoc?.settings?.stockLimit || 0
-      };
-    } else {
-      const allForms = await Form.find({ userId });
-      views = allForms.reduce((sum, f) => sum + (f.views || 0), 0);
-
-      const allDailyStats = await FormStat.find({ 
-          formId: { $in: allForms.map(f => f._id) }, 
-          date: todayStr 
-      });
-      todayViews = allDailyStats.reduce((sum, s) => sum + (s.views || 0), 0);
-    }
-
-    // Calculate Conversion Rate
-    const conversionRate = views > 0 ? ((totalOrders / views) * 100).toFixed(1) : 0;
-    const todayConversionRate = todayViews > 0 ? ((todayOrders / todayViews) * 100).toFixed(1) : 0;
-
-    // Calculate busiest day
-    let busiestDay = { date: 'N/A', count: 0 };
-    if (dailyOrders.length > 0) {
-      const busiest = dailyOrders.reduce((prev, current) => (prev.count > current.count) ? prev : current);
-      busiestDay = { date: busiest._id, count: busiest.count };
-    }
-
-    // Calculate unique customers (Pro feature)
-    let uniqueCustomers = 0;
-    const showCustomerInsights = canViewCustomerInsights(userPlan);
-    
-    if (showCustomerInsights) {
-      const customerAggregation = await Order.aggregate([
-        { $match: query },
-        { 
-          $group: { 
-            _id: { 
-              $toLower: { $ifNull: ["$customerData.email", "$customerData.phone"] }
-            } 
-          } 
+    const formMatch = { userId };
+    if (selectedFormId) formMatch._id = selectedFormId;
+    const [formStats] = await Form.aggregate([
+      { $match: formMatch },
+      {
+        $lookup: {
+          from: 'formstats',
+          let: { formId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $and: [{ $eq: ['$formId', '$$formId'] }, { $eq: ['$date', todayStr] }] } } },
+            { $project: { views: 1, _id: 0 } },
+          ],
+          as: 'todayStats',
         },
-        { $count: "total" }
-      ]);
-      uniqueCustomers = customerAggregation[0]?.total || 0;
+      },
+      {
+        $project: {
+          views: 1,
+          todayViews: { $sum: '$todayStats.views' },
+          settings: 1,
+        },
+      },
+      {
+        $group: {
+          _id: null,
+          views: { $sum: { $ifNull: ['$views', 0] } },
+          todayViews: { $sum: { $ifNull: ['$todayViews', 0] } },
+          firstSettings: { $first: '$settings' },
+        },
+      },
+    ]);
+    if (selectedFormId && !formStats) {
+      return NextResponse.json({ error: 'Form not found' }, { status: 404 });
     }
 
-    // Determine what to show based on plan
-    const showAnalytics = canViewAnalytics(userPlan);
+    const recentOrders = await Order.find(query)
+      .sort({ createdAt: -1 })
+      .limit(5)
+      .populate('formId', 'title')
+      .lean();
+
+    const summary = orderStats?.summary?.[0] || {};
+    const today = orderStats?.today?.[0] || {};
+    const dailyOrders = orderStats?.daily || [];
+    const totalOrders = summary.total || 0;
+    const todayOrders = today.orders || 0;
+    const views = formStats?.views || 0;
+    const todayViews = formStats?.todayViews || 0;
+    const monthlyOrders = summary.monthlyOrders || 0;
+    const cancelledOrders = summary.cancelledOrders || 0;
+    const busiestDay = dailyOrders.length
+      ? dailyOrders.reduce((prev, current) => (prev.count > current.count ? prev : current))
+      : { _id: 'N/A', count: 0 };
+
+    const stockInfo = selectedFormId
+      ? {
+          initial: formStats?.firstSettings?.initialStock ?? formStats?.firstSettings?.stockLimit ?? 0,
+          current: formStats?.firstSettings?.stockLimit ?? 0,
+        }
+      : null;
 
     const stats = {
       total: totalOrders,
-      pending: pendingOrders,
-      confirmed: confirmedOrders,
-      delivered: deliveredOrders,
-      revenue: (revenueResult[0]?.total || 0) + (revenueResult[0]?.delivery || 0),
+      pending: summary.pending || 0,
+      confirmed: summary.confirmed || 0,
+      delivered: summary.delivered || 0,
+      revenue: summary.revenue || 0,
       chartData: dailyOrders.map(d => ({ date: d._id, orders: d.count, revenue: d.revenue })),
       todaysStats: {
         orders: todayOrders,
-        revenue: (todayRevenueResult[0]?.total || 0) + (todayRevenueResult[0]?.delivery || 0),
+        revenue: today.revenue || 0,
         views: todayViews,
-        conversionRate: parseFloat(todayConversionRate),
+        conversionRate: todayViews > 0 ? parseFloat(((todayOrders / todayViews) * 100).toFixed(1)) : 0,
       },
-      busiestDay,
+      busiestDay: { date: busiestDay._id, count: busiestDay.count },
       views,
-      conversionRate: parseFloat(conversionRate),
-      uniqueCustomers: showCustomerInsights ? uniqueCustomers : null, // Pro only
+      conversionRate: views > 0 ? parseFloat(((totalOrders / views) * 100).toFixed(1)) : 0,
+      uniqueCustomers: userPlan === 'pro' ? (orderStats?.customers?.[0]?.total || 0) : null,
       stockInfo,
       recentOrders,
       monthlyOrders,
-      monthRevenue: (monthRevenueResult[0]?.total || 0) + (monthRevenueResult[0]?.delivery || 0),
+      monthRevenue: summary.monthRevenue || 0,
       cancelledOrders,
       returnRate: monthlyOrders > 0 ? Number(((cancelledOrders / monthlyOrders) * 100).toFixed(1)) : 0,
-      // Internal tracking (always available for backend)
       _internal: {
         actualViews: views,
-        actualConversionRate: parseFloat(conversionRate),
-        actualUniqueCustomers: uniqueCustomers
-      }
+        actualConversionRate: views > 0 ? parseFloat(((totalOrders / views) * 100).toFixed(1)) : 0,
+        actualUniqueCustomers: orderStats?.customers?.[0]?.total || 0,
+      },
     };
 
     return NextResponse.json(stats);

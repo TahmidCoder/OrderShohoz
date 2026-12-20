@@ -21,7 +21,7 @@ export default function SubscriptionAlert({ status = null }) {
         <Clock3 className="h-4 w-4 text-amber-400" />
         <p className="text-sm font-semibold">Your {label} ends in {remainingDays} day{remainingDays === 1 ? "" : "s"}.</p>
       </div>
-      <Link href="/dashboard/upgrade" className="whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-950">
+      <Link href="/upgrade" className="whitespace-nowrap rounded-lg bg-white px-3 py-1.5 text-xs font-bold text-slate-950">
         Upgrade
       </Link>
     </div>

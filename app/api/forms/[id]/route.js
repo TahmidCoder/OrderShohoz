@@ -67,8 +67,8 @@ export async function PUT(req, { params }) {
         body.settings.initialStock = existingForm.settings.initialStock;
     }
 
-    const form = await Form.findByIdAndUpdate(
-      id,
+    const form = await Form.findOneAndUpdate(
+      { _id: id, userId: session.user.id },
       body,
       { new: true, runValidators: true }
     );
@@ -99,21 +99,18 @@ export async function DELETE(req, { params }) {
 
     await dbConnect();
     
-    // Cascade delete related data
+    const form = await Form.findOne({ _id: id, userId: session.user.id });
+    if (!form) {
+      return NextResponse.json({ error: 'Form not found' }, { status: 404 });
+    }
+
+    // Cascade delete related data only after ownership has been established.
     const Order = (await import('@/models/Order')).default;
     const FormStat = (await import('@/models/FormStat')).default;
     
     await Order.deleteMany({ formId: id });
     await FormStat.deleteMany({ formId: id });
-
-    const form = await Form.findOneAndDelete({ 
-      _id: id,
-      userId: session.user.id 
-    });
-
-    if (!form) {
-      return NextResponse.json({ error: 'Form not found' }, { status: 404 });
-    }
+    await Form.deleteOne({ _id: id, userId: session.user.id });
 
     return NextResponse.json({ 
       message: 'Form deleted successfully' 

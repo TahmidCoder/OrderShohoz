@@ -1,6 +1,5 @@
 import { NextResponse } from 'next/server';
 import { auth } from '@/lib/auth';
-import dbConnect from '@/lib/mongodb';
 import Customer from '@/models/Customer';
 import {
   getCustomerInfo,
@@ -9,6 +8,8 @@ import {
   recordOrderCustomer
 } from '@/lib/customer';
 import Order from '@/models/Order';
+import dbConnect from '@/lib/mongodb';
+import { requireActiveAccount } from '@/lib/accountAccess';
 
 export async function GET() {
   try {
@@ -17,7 +18,10 @@ export async function GET() {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
 
-    await dbConnect();
+    const account = await requireActiveAccount(session.user.id);
+    if (!account.active) {
+      return NextResponse.json({ error: account.reason }, { status: 403 });
+    }
     const ordersWithoutCustomer = await Order.find({
       userId: session.user.id,
       $or: [{ customerId: null }, { customerId: { $exists: false } }]
@@ -119,6 +123,11 @@ export async function POST(req) {
     const session = await auth();
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+    }
+
+    const account = await requireActiveAccount(session.user.id);
+    if (!account.active) {
+      return NextResponse.json({ error: account.reason }, { status: 403 });
     }
 
     const body = await req.json();

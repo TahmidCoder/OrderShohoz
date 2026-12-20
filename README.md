@@ -152,7 +152,7 @@ models/
 - Update status (Pending → Confirmed → Delivered)
 
 ### 5. Upgrade to Pro
-- Visit `/dashboard/upgrade`
+- Visit `/upgrade`
 - Submit Bkash payment details
 - Admin manually approves
 

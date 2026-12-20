@@ -1,9 +1,10 @@
 import { NextResponse } from "next/server";
 import { auth } from "@/lib/auth";
-import dbConnect from "@/lib/mongodb";
 import Order from "@/models/Order";
 import { getMaxOrders } from "@/lib/planRestrictions";
 import { calculateOrderItemsTotal, getOrderQuantity } from "@/lib/orderPricing";
+import { requireActiveAccount } from "@/lib/accountAccess";
+import { createOrderCapability } from "@/lib/orderCapability";
 
 // GET - Fetch all orders for authenticated user
 export async function GET(req) {
@@ -18,7 +19,10 @@ export async function GET(req) {
     const formId = searchParams.get("formId");
     const status = searchParams.get("status");
 
-    await dbConnect();
+    const account = await requireActiveAccount(session.user.id);
+    if (!account.active) {
+      return NextResponse.json({ error: account.reason }, { status: 403 });
+    }
 
     const query = { userId: session.user.id };
     if (formId) query.formId = formId;
@@ -95,14 +99,16 @@ export async function POST(req) {
       );
     }
 
-    await dbConnect();
-
     // Get form to verify it exists and get userId
     const Form = (await import("@/models/Form")).default;
     const form = await Form.findById(formId);
 
     if (!form) {
       return NextResponse.json({ error: "Form not found" }, { status: 404 });
+    }
+    const account = await requireActiveAccount(form.userId);
+    if (!account.active) {
+      return NextResponse.json({ error: "Store account is inactive" }, { status: 403 });
     }
 
     if (manual) {
@@ -191,6 +197,7 @@ export async function POST(req) {
       {
         message: "Order placed successfully",
         order,
+        capability: createOrderCapability(order._id),
       },
       { status: 201 },
     );

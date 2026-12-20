@@ -5,14 +5,11 @@ import User from '@/models/User';
 import Form from '@/models/Form';
 import Order from '@/models/Order';
 import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 export async function GET(req) {
   try {
-    // Security check
-    const adminPass = req.headers.get('x-admin-password');
-    if (adminPass !== 'tahmid') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await dbConnect();
     
@@ -47,11 +44,7 @@ export async function GET(req) {
 
 export async function PUT(req) {
   try {
-    // Security check
-    const adminPass = req.headers.get('x-admin-password');
-    if (adminPass !== 'tahmid') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     const { userId, plan, paymentStatus } = await req.json();
 

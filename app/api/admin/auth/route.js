@@ -1,24 +1,43 @@
 import { NextResponse } from 'next/server';
-import { cookies } from 'next/headers';
+import {
+  ADMIN_COOKIE_NAME,
+  createAdminSessionToken,
+  isAdminRequest,
+  verifyAdminPassword,
+} from '@/lib/adminAuth';
+import { rateLimit } from '@/lib/rateLimit';
+
+export async function GET(req) {
+  return isAdminRequest(req)
+    ? NextResponse.json({ authenticated: true })
+    : NextResponse.json({ authenticated: false }, { status: 401 });
+}
 
 export async function POST(req) {
+  const limit = rateLimit(req, { keyPrefix: 'admin-auth', limit: 5, windowMs: 15 * 60 * 1000 });
+  if (!limit.allowed) return NextResponse.json({ error: 'Too many attempts' }, { status: 429 });
+
   try {
     const { password } = await req.json();
-
-    if (password === 'tahmid') {
-      const cookieStore = await cookies();
-      cookieStore.set('admin_token', 'OrderShohoz_admin_verified', { 
-        httpOnly: true, 
-        secure: process.env.NODE_ENV === 'production',
-        sameSite: 'strict',
-        maxAge: 60 * 60 * 24 // 1 day
-      });
-      return NextResponse.json({ success: true });
+    if (!verifyAdminPassword(password)) {
+      return NextResponse.json({ error: 'Invalid credentials' }, { status: 401 });
     }
-
-    return NextResponse.json({ error: 'Incorrect password' }, { status: 401 });
-  } catch (error) {
-    return NextResponse.json({ error: 'System error' }, { status: 500 });
+    const response = NextResponse.json({ success: true });
+    response.cookies.set(ADMIN_COOKIE_NAME, createAdminSessionToken(), {
+      httpOnly: true,
+      secure: process.env.NODE_ENV === 'production',
+      sameSite: 'strict',
+      path: '/',
+      maxAge: 60 * 60 * 24,
+    });
+    return response;
+  } catch {
+    return NextResponse.json({ error: 'Invalid request' }, { status: 400 });
   }
 }
 
+export async function DELETE() {
+  const response = NextResponse.json({ success: true });
+  response.cookies.set(ADMIN_COOKIE_NAME, '', { httpOnly: true, sameSite: 'strict', path: '/', maxAge: 0 });
+  return response;
+}

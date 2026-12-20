@@ -107,6 +107,9 @@ const FormSchema = new mongoose.Schema({
   timestamps: true
 });
 
+FormSchema.index({ userId: 1, createdAt: -1 });
+FormSchema.index({ userId: 1, slug: 1 });
+
 // Generate slug from title
 FormSchema.pre('save', async function() {
   if (!this.isModified('title')) {

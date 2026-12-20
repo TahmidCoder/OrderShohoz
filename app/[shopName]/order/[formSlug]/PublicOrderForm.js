@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useRef, useEffect } from "react";
+import DOMPurify from "isomorphic-dompurify";
 import { motion, AnimatePresence } from "framer-motion";
 import {
   CheckCircle2,
@@ -175,15 +176,19 @@ export default function PublicOrderForm({ form, user }) {
     const stored = localStorage.getItem(shopKey);
     if (!stored) return;
 
-    const orderIds = JSON.parse(stored);
-    if (!Array.isArray(orderIds) || orderIds.length === 0) return;
+    const capabilities = JSON.parse(stored);
+    if (!Array.isArray(capabilities) || capabilities.length === 0) return;
+    if (capabilities.some((item) => typeof item === "string")) {
+      localStorage.removeItem(shopKey);
+      return;
+    }
 
     setIsLoadingOrders(true);
     try {
       const res = await fetch("/api/public/orders/batch", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderIds }),
+        body: JSON.stringify({ capabilities }),
       });
       const data = await res.json();
       if (data.orders) setYourOrders(data.orders);
@@ -231,7 +236,13 @@ export default function PublicOrderForm({ form, user }) {
       const res = await fetch("/api/public/orders/cancel", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ orderId }),
+        body: JSON.stringify({
+          orderId,
+          capability: (() => {
+            const stored = JSON.parse(localStorage.getItem(`os_shop_orders_${user.shopName?.toLowerCase()}`) || "[]");
+            return stored.find((item) => item.orderId === orderId)?.capability;
+          })(),
+        }),
       });
       const data = await res.json();
       if (res.ok) {
@@ -256,14 +267,14 @@ export default function PublicOrderForm({ form, user }) {
     const shopKey = `os_shop_orders_${user.shopName?.toLowerCase()}`;
     const stored = localStorage.getItem(shopKey);
     if (stored) {
-      const orderIds = JSON.parse(stored);
-      if (orderIds.length > 0) {
+      const capabilities = JSON.parse(stored);
+      if (Array.isArray(capabilities) && capabilities.length > 0 && capabilities.every((item) => typeof item !== "string")) {
         // Fetch orders to check status
         setIsLoadingOrders(true);
         fetch("/api/public/orders/batch", {
           method: "POST",
           headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ orderIds }),
+          body: JSON.stringify({ capabilities }),
         })
           .then((res) => res.json())
           .then((data) => {
@@ -299,13 +310,14 @@ export default function PublicOrderForm({ form, user }) {
     }
   }, []);
 
-  const saveOrderLocally = (orderId) => {
+  const saveOrderLocally = (orderId, capability) => {
     const shopKey = `os_shop_orders_${user.shopName?.toLowerCase()}`;
     const stored = localStorage.getItem(shopKey);
-    let orderIds = stored ? JSON.parse(stored) : [];
-    if (!orderIds.includes(orderId)) {
-      orderIds = [orderId, ...orderIds];
-      localStorage.setItem(shopKey, JSON.stringify(orderIds));
+    let capabilities = stored ? JSON.parse(stored) : [];
+    if (!Array.isArray(capabilities)) capabilities = [];
+    if (!capabilities.some((item) => item.orderId === orderId)) {
+      capabilities = [{ orderId, capability }, ...capabilities];
+      localStorage.setItem(shopKey, JSON.stringify(capabilities));
     }
     fetchYourOrders();
   };
@@ -505,6 +517,10 @@ export default function PublicOrderForm({ form, user }) {
           headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
             orderId: editingOrderId,
+            capability: (() => {
+              const stored = JSON.parse(localStorage.getItem(`os_shop_orders_${user.shopName?.toLowerCase()}`) || "[]");
+              return stored.find((item) => item.orderId === editingOrderId)?.capability;
+            })(),
             customerData: formData,
             paymentMethod,
             deliveryType: deliveryType, // Passing type so backend can calculate charge
@@ -534,7 +550,7 @@ export default function PublicOrderForm({ form, user }) {
           setOrderComplete(data.order); // Update the success view with new data
         } else {
           setOrderComplete(data.order);
-          saveOrderLocally(data.order._id);
+          saveOrderLocally(data.order._id, data.capability);
           toast.success("Order placed successfully!");
         }
         setViewMode("dashboard");
@@ -673,9 +689,10 @@ export default function PublicOrderForm({ form, user }) {
                 <div
                   className="text-sm font-medium text-amber-800 prose prose-sm max-w-none break-words whitespace-pre-wrap"
                   dangerouslySetInnerHTML={{
-                    __html:
+                    __html: DOMPurify.sanitize(
                       form.settings?.importantNote ||
-                      "Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.",
+                        "Our representative will call you within 24 hours to confirm your order. Please ensure to pick up the call, or the order may be cancelled.",
+                    ),
                   }}
                 />
               </div>

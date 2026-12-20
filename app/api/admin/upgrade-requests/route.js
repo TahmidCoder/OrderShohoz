@@ -3,15 +3,12 @@ import connectDB from '@/lib/mongodb';
 import UpgradeRequest from '@/models/UpgradeRequest';
 import User from '@/models/User';
 import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 // GET all upgrade requests
 export async function GET(req) {
   try {
-    // Security check
-    const adminPass = req.headers.get('x-admin-password');
-    if (adminPass !== 'tahmid') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();
 
@@ -45,18 +42,14 @@ export async function GET(req) {
 
   } catch (error) {
     console.error('Get upgrade requests error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to fetch requests' }, { status: 500 });
   }
 }
 
 // POST to approve/reject upgrade request
 export async function POST(req) {
   try {
-    // Security check
-    const adminPass = req.headers.get('x-admin-password');
-    if (adminPass !== 'tahmid') {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
+    if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
     await connectDB();
 
@@ -129,6 +122,6 @@ export async function POST(req) {
 
   } catch (error) {
     console.error('Process upgrade request error:', error);
-    return NextResponse.json({ error: error.message }, { status: 500 });
+    return NextResponse.json({ error: 'Unable to process request' }, { status: 500 });
   }
 }

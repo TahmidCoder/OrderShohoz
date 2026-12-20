@@ -2,14 +2,11 @@ import { NextResponse } from 'next/server';
 import connectDB from '@/lib/mongodb';
 import User from '@/models/User';
 import { SUBSCRIPTION_CONFIG } from '@/lib/subscriptionConfig';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 export async function POST(req) {
   try {
-     // Security check
-     const adminPass = req.headers.get('x-admin-password');
-     if (adminPass !== 'tahmid') {
-         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-     }
+     if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
      const { userId, plan } = await req.json();
 
@@ -69,6 +66,7 @@ export async function POST(req) {
      });
 
   } catch (error) {
-     return NextResponse.json({ error: error.message }, { status: 500 });
+     console.error('Update user error:', error);
+     return NextResponse.json({ error: 'Unable to update user' }, { status: 500 });
   }
 }

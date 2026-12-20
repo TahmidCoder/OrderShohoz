@@ -4,6 +4,7 @@ import dbConnect from '@/lib/mongodb';
 import Form from '@/models/Form';
 import '@/models/Product';
 import User from '@/models/User';
+import mongoose from 'mongoose';
 import { canCreateForm, getMaxForms } from '@/lib/planRestrictions';
 
 
@@ -18,30 +19,58 @@ export async function GET(req) {
 
     await dbConnect();
     
-    const Order = (await import('@/models/Order')).default;
-    const forms = await Form.find({ userId: session.user.id })
-      .populate('productId', 'name')
-      .sort({ createdAt: -1 })
-      .lean();
+    const forms = await Form.aggregate([
+      { $match: { userId: new mongoose.Types.ObjectId(session.user.id) } },
+      { $sort: { createdAt: -1 } },
+      {
+        $lookup: {
+          from: 'products',
+          let: { productId: '$productId' },
+          pipeline: [
+            { $match: { $expr: { $eq: ['$_id', '$$productId'] } } },
+            { $project: { name: 1 } },
+          ],
+          as: 'product',
+        },
+      },
+      {
+        $lookup: {
+          from: 'orders',
+          let: { formId: '$_id' },
+          pipeline: [
+            { $match: { $expr: { $eq: ['$formId', '$$formId'] } } },
+            { $project: { _id: 1 } },
+          ],
+          as: 'orders',
+        },
+      },
+      {
+        $set: {
+          product: { $arrayElemAt: ['$product', 0] },
+        },
+      },
+      {
+        $project: {
+          title: 1,
+          slug: 1,
+          fields: 1,
+          isEnabled: 1,
+          createdAt: 1,
+          views: 1,
+          productId: {
+            $cond: [
+              { $ne: ['$product', null] },
+              { _id: '$product._id', name: '$product.name' },
+              '$productId',
+            ],
+          },
+          productName: { $ifNull: ['$product.name', 'Product unavailable'] },
+          orderCount: { $size: '$orders' },
+        },
+      },
+    ]);
 
-    const formIds = forms.map((form) => form._id);
-    const orderCounts = formIds.length
-      ? await Order.aggregate([
-          { $match: { formId: { $in: formIds } } },
-          { $group: { _id: "$formId", count: { $sum: 1 } } },
-        ])
-      : [];
-    const orderCountByForm = new Map(
-      orderCounts.map((item) => [String(item._id), item.count])
-    );
-    const formsWithOrderCount = forms.map((form) => ({
-      ...form,
-      productName: form.productId?.name || form.productName || 'Product unavailable',
-      orderCount: orderCountByForm.get(String(form._id)) || 0,
-      views: form.views || 0
-    }));
-
-    return NextResponse.json({ forms: formsWithOrderCount }, { status: 200 });
+    return NextResponse.json({ forms }, { status: 200 });
   } catch (error) {
     console.error('Get forms error:', error);
     return NextResponse.json({ error: 'Failed to fetch forms' }, { status: 500 });

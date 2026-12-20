@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { useSession } from "next-auth/react";
+import { motion } from "framer-motion";
 import {
   ArrowUpRight,
   CalendarDays,
@@ -37,7 +38,7 @@ export default function DashboardPage() {
   const [selectedForm, setSelectedForm] = useState("all");
   const [loading, setLoading] = useState(true);
 
-  const load = async (formId = selectedForm) => {
+  const load = useCallback(async (formId = selectedForm) => {
     setLoading(true);
     try {
       const [analyticsRes, formsRes] = await Promise.all([
@@ -51,11 +52,11 @@ export default function DashboardPage() {
     } finally {
       setLoading(false);
     }
-  };
+  }, [selectedForm]);
 
   useEffect(() => {
-    load(selectedForm);
-  }, [selectedForm]);
+    load();
+  }, [load]);
 
   const chartData = useMemo(() => {
     const source = new Map(
@@ -120,6 +121,74 @@ export default function DashboardPage() {
     },
   ];
 
+  if (loading && !stats) {
+    return (
+      <div className="mx-auto max-w-[1440px] space-y-6" aria-busy="true" aria-label="Loading dashboard">
+        <div className="flex items-end justify-between gap-4">
+          <div className="space-y-3">
+            <div className="h-9 w-72 max-w-[70vw] animate-pulse rounded-lg bg-slate-200" />
+            <div className="h-4 w-56 max-w-[55vw] animate-pulse rounded bg-slate-100" />
+          </div>
+          <div className="h-10 w-52 animate-pulse rounded-xl bg-slate-200" />
+        </div>
+        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="rounded-2xl border border-slate-200/80 bg-white p-5">
+              <div className="flex items-start justify-between">
+                <div className="space-y-3">
+                  <div className="h-3 w-24 animate-pulse rounded bg-slate-200" />
+                  <div className="h-8 w-20 animate-pulse rounded bg-slate-100" />
+                </div>
+                <div className="h-11 w-11 animate-pulse rounded-xl bg-slate-100" />
+              </div>
+            </div>
+          ))}
+        </div>
+        <div className="grid gap-6 xl:grid-cols-[minmax(0,1.65fr)_minmax(320px,.85fr)]">
+          <div className="rounded-2xl border border-slate-200/80 bg-white p-6">
+            <div className="mb-8 flex items-center justify-between">
+              <div className="space-y-2">
+                <div className="h-5 w-36 animate-pulse rounded bg-slate-200" />
+                <div className="h-3 w-20 animate-pulse rounded bg-slate-100" />
+              </div>
+              <div className="h-5 w-5 animate-pulse rounded bg-slate-100" />
+            </div>
+            <div className="flex h-[330px] items-end gap-3 overflow-hidden rounded-xl border-b border-slate-100 px-3 pb-3">
+              {Array.from({ length: 14 }).map((_, index) => (
+                <div
+                  key={index}
+                  className="flex-1 animate-pulse rounded-t-md bg-slate-100"
+                  style={{ height: `${35 + ((index * 17) % 55)}%` }}
+                />
+              ))}
+            </div>
+          </div>
+          <div className="rounded-2xl bg-slate-950 p-6">
+            <div className="h-3 w-24 animate-pulse rounded bg-slate-700" />
+            <div className="mt-3 h-6 w-44 animate-pulse rounded bg-slate-800" />
+            <div className="mt-6 space-y-3">
+              <div className="h-20 animate-pulse rounded-xl bg-slate-800" />
+              <div className="h-20 animate-pulse rounded-xl bg-slate-900" />
+            </div>
+          </div>
+        </div>
+        <div className="overflow-hidden rounded-2xl border border-slate-200/80 bg-white">
+          <div className="border-b border-slate-100 px-6 py-5">
+            <div className="h-5 w-32 animate-pulse rounded bg-slate-200" />
+            <div className="mt-2 h-3 w-48 animate-pulse rounded bg-slate-100" />
+          </div>
+          {Array.from({ length: 5 }).map((_, index) => (
+            <div key={index} className="flex items-center gap-6 border-b border-slate-100 px-6 py-5 last:border-0">
+              <div className="h-4 w-16 animate-pulse rounded bg-slate-100" />
+              <div className="h-4 flex-1 animate-pulse rounded bg-slate-100" />
+              <div className="h-5 w-20 animate-pulse rounded-full bg-slate-100" />
+            </div>
+          ))}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="mx-auto max-w-[1440px] space-y-6">
       <section className="flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
@@ -155,6 +224,29 @@ export default function DashboardPage() {
         </div>
       </section>
 
+      {!loading && forms.length === 0 ? (
+        <motion.section
+          initial={{ opacity: 0, scale: 0.96, y: 8 }}
+          animate={{ opacity: 1, scale: 1, y: 0 }}
+          transition={{ duration: 0.35, ease: [0.22, 1, 0.36, 1] }}
+          className="rounded-3xl border border-dashed border-slate-300 bg-white px-6 py-16 text-center shadow-[0_1px_2px_rgba(15,23,42,.04)]"
+        >
+          <div className="mx-auto grid h-16 w-16 place-items-center rounded-2xl bg-blue-50 text-3xl">
+            📝
+          </div>
+          <h2 className="mt-5 text-2xl font-black text-slate-950">You do not have any forms yet</h2>
+          <p className="mx-auto mt-2 max-w-md text-sm leading-6 text-slate-500">
+            Create your first order form to start collecting orders and see your store activity here.
+          </p>
+          <Link
+            href="/dashboard/form/create"
+            className="mt-6 inline-flex items-center justify-center rounded-xl bg-blue-600 px-6 py-3 font-bold text-white shadow-lg shadow-blue-200 transition hover:bg-blue-700"
+          >
+            Create Your First Form
+          </Link>
+        </motion.section>
+      ) : (
+        <>
       <section className="grid gap-4 sm:grid-cols-2 xl:grid-cols-5">
         {kpis.map((Kpi) => (
           <div
@@ -349,6 +441,8 @@ export default function DashboardPage() {
           </table>
         </div>
       </section>
+        </>
+      )}
     </div>
   );
 }

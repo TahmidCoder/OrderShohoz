@@ -4,14 +4,11 @@ import User from '@/models/User';
 import Form from '@/models/Form';
 import Order from '@/models/Order';
 import { getMaxOrders, getMaxForms } from '@/lib/planRestrictions';
+import { isAdminRequest } from '@/lib/adminAuth';
 
 export async function GET(req) {
   try {
-     // Security check
-     const adminPass = req.headers.get('x-admin-password');
-     if (adminPass !== 'tahmid') {
-         return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-     }
+     if (!isAdminRequest(req)) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
 
      await connectDB();
 
@@ -115,6 +112,6 @@ export async function GET(req) {
 
   } catch (error) {
      console.error("Admin Stats Error:", error);
-     return NextResponse.json({ error: error.message }, { status: 500 });
+     return NextResponse.json({ error: 'Unable to load statistics' }, { status: 500 });
   }
 }

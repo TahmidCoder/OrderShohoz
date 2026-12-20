@@ -216,7 +216,7 @@ export default function UpgradePage() {
       
       <div className="text-center mb-12">
         <h1 className="text-4xl font-black text-slate-900 mb-2">{isPro ? 'Extend Your Pro Plan' : 'Upgrade to Pro'}</h1>
-        <p className="text-slate-600 font-medium">Complete the payment steps to unlock or extend Pro features</p>
+        <p className="text-slate-600 font-medium">Complete the payment steps to keep your account active and continue using OrderShohoz after your trial or paid period ends.</p>
         {userPlanData?.isFirstUpgrade && (
           <motion.div 
             initial={{ opacity: 0, y: 10 }}

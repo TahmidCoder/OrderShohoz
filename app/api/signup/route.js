@@ -1,42 +1,24 @@
 import { NextResponse } from 'next/server';
 import dbConnect from '@/lib/mongodb';
 import User from '@/models/User';
+import { z } from 'zod';
+import { rateLimit } from '@/lib/rateLimit';
+import { sanitizeMongoInput } from '@/lib/mongoSanitize';
+
+const signupSchema = z.object({
+  name: z.string().trim().min(1).max(100),
+  email: z.string().trim().email().max(254),
+  password: z.string().min(6).max(128),
+  shopName: z.string().regex(/^[a-zA-Z0-9-]+$/).max(60),
+});
 
 export async function POST(req) {
+  const limit = rateLimit(req, { keyPrefix: 'signup', limit: 5, windowMs: 15 * 60 * 1000 });
+  if (!limit.allowed) return NextResponse.json({ error: 'Too many requests' }, { status: 429 });
   try {
-    const { name, email, password, shopName } = await req.json();
-
-    if (!name || !email || !password || !shopName) {
-      return NextResponse.json(
-        { error: 'All fields are required, including shop name' },
-        { status: 400 }
-      );
-    }
-    
-    // Validate shopName format (no spaces, alphanumeric)
-    const shopNameRegex = /^[a-zA-Z0-9-]+$/;
-    if (!shopNameRegex.test(shopName)) {
-      return NextResponse.json(
-        { error: 'Shop name can only contain letters, numbers, and hyphens' },
-        { status: 400 }
-      );
-    }
-
-    // Validate email format
-    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-    if (!emailRegex.test(email)) {
-      return NextResponse.json(
-        { error: 'Please enter a valid email address' },
-        { status: 400 }
-      );
-    }
-
-    if (password.length < 6) {
-      return NextResponse.json(
-        { error: 'Password must be at least 6 characters' },
-        { status: 400 }
-      );
-    }
+    const parsed = signupSchema.safeParse(sanitizeMongoInput(await req.json()));
+    if (!parsed.success) return NextResponse.json({ error: 'Invalid signup data' }, { status: 400 });
+    const { name, email, password, shopName } = parsed.data;
 
     await dbConnect();
 

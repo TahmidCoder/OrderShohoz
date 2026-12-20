@@ -3,12 +3,13 @@ import dbConnect from '@/lib/mongodb';
 import Order from '@/models/Order';
 import Form from '@/models/Form';
 import { calculateOrderItemsTotal, getOrderQuantity } from '@/lib/orderPricing';
+import { verifyOrderCapability } from '@/lib/orderCapability';
 
 export async function POST(req) {
   try {
-    const { orderId, customerData, paymentMethod, deliveryType } = await req.json();
+    const { orderId, customerData, paymentMethod, deliveryType, capability } = await req.json();
 
-    if (!orderId || !customerData || !paymentMethod) {
+    if (!orderId || !verifyOrderCapability(orderId, capability) || !customerData || !paymentMethod) {
       return NextResponse.json({ error: 'Missing required fields' }, { status: 400 });
     }
 

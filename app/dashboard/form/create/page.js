@@ -352,7 +352,7 @@ export default function CreateFormPage() {
           toast.error(
             `You have reached the limit of ${maxForms} forms. Please upgrade to Pro for unlimited forms.`,
           );
-          router.push("/dashboard/upgrade");
+          router.push("/upgrade");
           return;
         }
       } catch (error) {

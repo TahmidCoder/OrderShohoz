@@ -128,7 +128,7 @@ export default function DashboardHeader({ setIsMobileOpen }) {
         {/* Upgrade Button (show only for free users AFTER mount) */}
         {isMounted && !isPro && (
           <a
-            href="/dashboard/upgrade"
+            href="/upgrade"
             className="hidden sm:flex items-center gap-2 px-4 py-2 bg-gradient-to-r from-emerald-600 to-teal-600 text-white text-sm font-semibold rounded-xl hover:from-emerald-700 hover:to-teal-700 transition-all shadow-lg shadow-emerald-500/30"
           >
             <Crown className="w-4 h-4" />
@@ -268,7 +268,7 @@ export default function DashboardHeader({ setIsMobileOpen }) {
                   </a>
                   {!isPro && (
                     <a
-                      href="/dashboard/upgrade"
+                      href="/upgrade"
                       className="flex items-center gap-3 px-4 py-2.5 text-sm font-medium text-emerald-600 hover:bg-emerald-50 rounded-lg transition-colors"
                     >
                       <Crown className="w-4 h-4" />
